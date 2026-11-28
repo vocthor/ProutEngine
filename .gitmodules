@@ -6,3 +6,6 @@
 	path = lib/imgui
 	url = https://github.com/ocornut/imgui.git
     branch = docking
+[submodule "lib/ImGuizmo"]
+	path = lib/ImGuizmo
+	url = https://github.com/CedricGuillemet/ImGuizmo.git

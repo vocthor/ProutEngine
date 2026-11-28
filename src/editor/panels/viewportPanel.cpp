@@ -1,0 +1,83 @@
+#include "editor/panels/viewportPanel.hpp"
+
+#include <algorithm>
+#include <format>
+#include <string>
+
+#include <imgui.h>
+
+#include "editor/viewGizmo.hpp"
+
+namespace
+{
+    // Size of the target until the window reports its own.
+    constexpr unsigned int DEFAULT_WIDTH = 1280;
+    constexpr unsigned int DEFAULT_HEIGHT = 720;
+
+    // Frame rate overlay, in the image's top-left corner.
+    constexpr float OVERLAY_MARGIN = 8.0f;
+    constexpr float OVERLAY_PADDING = 4.0f;
+    constexpr ImU32 OVERLAY_BACKGROUND = IM_COL32(0, 0, 0, 120);
+    constexpr ImU32 OVERLAY_TEXT = IM_COL32(255, 255, 255, 230);
+
+    void drawFrameRate(ImVec2 imageMin)
+    {
+        const std::string text = std::format("{:.1f} FPS", ::ImGui::GetIO().Framerate);
+        const ImVec2 textSize = ::ImGui::CalcTextSize(text.c_str());
+        const ImVec2 textPos(imageMin.x + OVERLAY_MARGIN + OVERLAY_PADDING, imageMin.y + OVERLAY_MARGIN + OVERLAY_PADDING);
+
+        ImDrawList *drawList = ::ImGui::GetWindowDrawList();
+        drawList->AddRectFilled(ImVec2(textPos.x - OVERLAY_PADDING, textPos.y - OVERLAY_PADDING),
+                                ImVec2(textPos.x + textSize.x + OVERLAY_PADDING, textPos.y + textSize.y + OVERLAY_PADDING),
+                                OVERLAY_BACKGROUND, OVERLAY_PADDING);
+        drawList->AddText(textPos, OVERLAY_TEXT, text.c_str());
+    }
+} // namespace
+
+ViewportPanel::ViewportPanel()
+    : target_(DEFAULT_WIDTH, DEFAULT_HEIGHT),
+      requestedWidth_(DEFAULT_WIDTH),
+      requestedHeight_(DEFAULT_HEIGHT)
+{
+}
+
+void ViewportPanel::applyRequestedSize()
+{
+    target_.resize(requestedWidth_, requestedHeight_);
+}
+
+void ViewportPanel::draw(Camera &camera)
+{
+    ::ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    ::ImGui::Begin(WINDOW_NAME, nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+
+    const ImVec2 avail = ::ImGui::GetContentRegionAvail();
+    requestedWidth_ = static_cast<unsigned int>(std::max(avail.x, 1.0f));
+    requestedHeight_ = static_cast<unsigned int>(std::max(avail.y, 1.0f));
+
+    // OpenGL textures are bottom-up: flip V.
+    ::ImGui::Image(static_cast<ImTextureID>(target_.colorTexture()),
+                   ImVec2(static_cast<float>(target_.width()), static_cast<float>(target_.height())),
+                   ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+    const ImVec2 imageMin = ::ImGui::GetItemRectMin();
+    const ImVec2 imageMax = ::ImGui::GetItemRectMax();
+
+    drawFrameRate(imageMin);
+
+    // Before the button below: the cube only takes a click while no item is active.
+    const ViewGizmo::Interaction gizmo = ViewGizmo::draw(camera, imageMin, imageMax);
+
+    // Invisible button over the image: it owns the clicks made on the viewport
+    // (the title bar stays free for moving the window), and stays active while
+    // the mouse is held, even if it leaves the image during a camera drag.
+    ::ImGui::SetCursorScreenPos(imageMin);
+    ::ImGui::InvisibleButton("##viewport_input", ImVec2(imageMax.x - imageMin.x, imageMax.y - imageMin.y),
+                             ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
+
+    // The game gets no input while the cube is used, or hovered (unless a camera
+    // drag started elsewhere is passing over it).
+    hovered_ = !gizmo.active && (::ImGui::IsItemActive() || (::ImGui::IsItemHovered() && !gizmo.hovered));
+
+    ::ImGui::End();
+    ::ImGui::PopStyleVar();
+}

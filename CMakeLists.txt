@@ -29,6 +29,11 @@ target_include_directories(imgui PUBLIC
 )
 target_link_libraries(imgui PUBLIC glfw)
 
+##### ImGuizmo (editor only) #####
+add_library(imguizmo lib/ImGuizmo/src/ImGuizmo.cpp)
+target_include_directories(imguizmo PUBLIC lib/ImGuizmo/src)
+target_link_libraries(imguizmo PUBLIC imgui)
+
 
 ##### SOURCES #####
 option(PROUT_BUILD_EDITOR "Build the editor executable (ImGui panels, viewport)" ON)
@@ -69,7 +74,7 @@ set_property(TARGET ProutGame PROPERTY CXX_STANDARD 23)
 # Editor: game + EditorLayer
 if(PROUT_BUILD_EDITOR)
     add_library(prout_editor STATIC ${EDITOR_SOURCES})
-    target_link_libraries(prout_editor PUBLIC prout_core)
+    target_link_libraries(prout_editor PUBLIC prout_core imguizmo)
     target_compile_options(prout_editor PRIVATE ${PROUT_WARNINGS})
     set_property(TARGET prout_editor PROPERTY CXX_STANDARD 23)
 
