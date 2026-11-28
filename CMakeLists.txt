@@ -9,7 +9,7 @@ add_subdirectory(lib/glad)
 add_subdirectory(lib/stb_image)
 add_subdirectory(lib/glm)
 add_subdirectory(lib/assimp)
-
+include_directories(lib/nlohmann)
 
 ##### ImGui #####
 add_library(imgui
@@ -20,10 +20,12 @@ add_library(imgui
     lib/imgui/imgui_widgets.cpp
     lib/imgui/backends/imgui_impl_opengl3.cpp
     lib/imgui/backends/imgui_impl_glfw.cpp
+    lib/imgui/misc/cpp/imgui_stdlib.cpp # InputText with std::string
 )
 target_include_directories(imgui PUBLIC
     lib/imgui
     lib/imgui/backends
+    lib/imgui/misc/cpp
 )
 target_link_libraries(imgui PUBLIC glfw)
 

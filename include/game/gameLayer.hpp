@@ -22,9 +22,6 @@ public:
     void onRender() override;
 
 private:
-    // Entities in the scene point to these models: they must outlive the scene's use of them.
-    std::unique_ptr<Model> backpackModel_;
-    std::unique_ptr<Model> cubeModel_;
     std::unique_ptr<ShaderProgram> shaderProgram_;
     std::unique_ptr<CameraController> cameraController_;
     Connection escConn_;

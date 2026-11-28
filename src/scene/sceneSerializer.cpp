@@ -1,0 +1,157 @@
+#include "scene/sceneSerializer.hpp"
+
+#include <cstddef>
+#include <fstream>
+#include <string>
+#include <system_error>
+#include <utility>
+#include <vector>
+
+#include "modelManager.hpp"
+#include "scene/entity.hpp"
+#include "scene/light.hpp"
+#include "scene/scene.hpp"
+#include "utils/jsonCommon.hpp"
+#include "utils/log.hpp"
+
+namespace fs = std::filesystem;
+
+namespace
+{
+    // Bump when the format changes in a way old code cannot read.
+    constexpr int SCENE_FORMAT_VERSION = 1;
+} // namespace
+
+namespace SceneSerializer
+{
+    bool save(const Scene &scene,
+              const fs::path &path,
+              const ModelManager &modelMgr,
+              [[maybe_unused]] const TextureManager &texMgr) // used by materials (plan step 2)
+    {
+        Json root = Json::object();
+        root["version"] = SCENE_FORMAT_VERSION;
+        root["camera"] = {
+            {"position", scene.camera.position},
+            {"direction", scene.camera.direction},
+            {"sensitivity", scene.camera.sensitivity},
+        };
+        root["ambientColor"] = scene.ambientColor;
+
+        Json entities = Json::array();
+        for (const Entity &entity : scene.entities)
+            entities.push_back(serialization::entityToJson(entity, modelMgr));
+        root["entities"] = std::move(entities);
+
+        root["lights"] = scene.lights;
+
+        std::error_code ec;
+        if (path.has_parent_path())
+        {
+            fs::create_directories(path.parent_path(), ec);
+            if (ec)
+            {
+                Log::error("SceneSerializer: cannot create '{}': {}", path.parent_path().string(), ec.message());
+                return false;
+            }
+        }
+
+        // Write to a temporary file, then rename it over the target: a failed or
+        // interrupted write never leaves a half-written scene file behind.
+        fs::path tmpPath = path;
+        tmpPath += ".tmp";
+        {
+            std::ofstream file(tmpPath);
+            if (!file)
+            {
+                Log::error("SceneSerializer: cannot open '{}' for writing", tmpPath.string());
+                return false;
+            }
+            file << root.dump(2) << '\n';
+            file.close();
+            if (!file)
+            {
+                Log::error("SceneSerializer: failed to write '{}'", tmpPath.string());
+                fs::remove(tmpPath, ec);
+                return false;
+            }
+        }
+
+        fs::rename(tmpPath, path, ec);
+        if (ec)
+        {
+            Log::error("SceneSerializer: cannot replace '{}': {}", path.string(), ec.message());
+            fs::remove(tmpPath, ec);
+            return false;
+        }
+
+        Log::info("Scene saved to '{}'", path.string());
+        return true;
+    }
+
+    bool load(Scene &scene,
+              const fs::path &path,
+              ModelManager &modelMgr,
+              [[maybe_unused]] TextureManager &texMgr) // used by materials (plan step 2)
+    {
+        std::ifstream file(path);
+        if (!file)
+        {
+            Log::error("SceneSerializer: cannot open '{}'", path.string());
+            return false;
+        }
+
+        try
+        {
+            const Json root = Json::parse(file);
+            if (!root.is_object())
+            {
+                Log::error("SceneSerializer: '{}': root must be a JSON object", path.string());
+                return false;
+            }
+
+            const int version = root.at("version").get<int>();
+            if (version != SCENE_FORMAT_VERSION)
+            {
+                Log::error("SceneSerializer: '{}': unsupported format version {} (expected {})",
+                           path.string(), version, SCENE_FORMAT_VERSION);
+                return false;
+            }
+
+            // Parse everything into temporaries first: if anything throws,
+            // the scene is left untouched. (Models and textures loaded on the
+            // way stay in their manager's cache, which is harmless.)
+            std::vector<Entity> entities;
+            for (const Json &jEntity : root.value("entities", Json::array()))
+                entities.push_back(serialization::entityFromJson(jEntity, modelMgr));
+
+            auto lights = root.value("lights", std::vector<Light>{});
+            if (lights.size() > static_cast<std::size_t>(MAX_LIGHTS))
+                Log::warning("SceneSerializer: '{}' has {} lights, the shader supports at most {}",
+                             path.string(), lights.size(), MAX_LIGHTS);
+
+            const auto ambientColor = root.value("ambientColor", scene.ambientColor);
+
+            const Json camera = root.value("camera", Json::object());
+            const auto cameraPosition = camera.value("position", scene.camera.position);
+            const auto cameraDirection = camera.value("direction", scene.camera.direction);
+            const auto cameraSensitivity = camera.value("sensitivity", scene.camera.sensitivity);
+
+            // Commit: nothing below can throw.
+            scene.entities = std::move(entities);
+            scene.lights = std::move(lights);
+            scene.ambientColor = ambientColor;
+            scene.camera.position = cameraPosition;
+            scene.camera.direction = cameraDirection;
+            scene.camera.sensitivity = cameraSensitivity;
+        }
+        catch (const Json::exception &e)
+        {
+            Log::error("SceneSerializer: invalid scene file '{}': {}", path.string(), e.what());
+            return false;
+        }
+
+        Log::info("Scene loaded from '{}'", path.string());
+        return true;
+    }
+} // namespace SceneSerializer

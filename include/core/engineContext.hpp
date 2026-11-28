@@ -6,6 +6,7 @@ class InputManager;
 class Scene;
 class Renderer;
 class TextureManager;
+class ModelManager;
 class RenderTarget;
 
 // ---------------------------------------------------------------------------
@@ -17,6 +18,7 @@ struct EngineContext
     Timer &timer;
     InputManager &inputManager;
     TextureManager &textureManager;
+    ModelManager &modelManager;
     /** The main scene containing all entities and lights. Needs to be shared between game and editor. */
     Scene &scene;
     Renderer &renderer;

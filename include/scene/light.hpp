@@ -39,6 +39,11 @@ struct Light
     // SPOT cone half-angles in degrees (converted to cosines on upload)
     float cutOff = 12.5f;
     float outerCutOff = 17.5f;
+
+    // When true, position and direction are copied from the camera every frame
+    // (e.g. a flashlight). Applied by GameLayer::onUpdate.
+    // TODO : rework how objects can be "linked" to other and follow them
+    bool followCamera = false;
 };
 
 // -----------------------------------------------------------------------------
@@ -49,3 +54,15 @@ namespace LightUtils
 {
     void uploadToShader(ShaderProgram &shader, std::span<const Light> lights);
 } // namespace LightUtils
+
+#pragma region LightSerialization
+
+#include "utils/jsonFwd.hpp"
+
+// Defined in light.cpp. nlohmann finds them through ADL (argument-dependent
+// lookup): they must stay in Light's namespace, i.e. the global one.
+// Missing keys keep the field's default value; an unknown "type" string reads as POINT.
+void to_json(Json &j, const Light &light);
+void from_json(const Json &j, Light &light);
+
+#pragma endregion LightSerialization
