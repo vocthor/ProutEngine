@@ -4,6 +4,8 @@
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
 
+#include <ImGuizmo.h> // after imgui.h, which it needs
+
 ImGuiBackend::ImGuiBackend(GLFWwindow *window)
 {
     IMGUI_CHECKVERSION();
@@ -28,6 +30,7 @@ void ImGuiBackend::beginFrame()
     ::ImGui_ImplOpenGL3_NewFrame();
     ::ImGui_ImplGlfw_NewFrame();
     ::ImGui::NewFrame();
+    ::ImGuizmo::BeginFrame();
 }
 
 bool ImGuiBackend::wantsMouseCapture() const
