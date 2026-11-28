@@ -2,12 +2,33 @@
 
 #include <string>
 
-#include "scene/transform.hpp"
 #include "model.hpp"
+#include "modelManager.hpp"
+#include "scene/transform.hpp"
 
 struct Entity
 {
     std::string name;
     Transform transform{};
-    Model *model = nullptr;
+    ModelHandle model = ModelHandle::Invalid;
+    // TODO overridable material ?
 };
+
+#pragma region EntitySerialization
+
+#include "utils/jsonFwd.hpp"
+
+// Defined in entity.cpp. Not ADL to_json/from_json: they need the ModelManager
+// to turn the model handle into its source and back, so they are called explicitly.
+namespace serialization
+{
+    // The model is written as its ModelManager source (file path or builtin id),
+    // and omitted if the entity has none.
+    Json entityToJson(const Entity &entity, const ModelManager &models);
+
+    // Missing keys keep Entity's defaults. A model that fails to load is not fatal:
+    // a warning is logged and the entity is kept without a model.
+    Entity entityFromJson(const Json &j, ModelManager &models);
+} // namespace serialization
+
+#pragma endregion EntitySerialization

@@ -24,3 +24,20 @@ struct Material
     // Bind all textures and scalars to the shader at fixed units
     void bind(class ShaderProgram &shader, TextureManager &texMgr) const;
 };
+
+#pragma region MaterialSerialization
+
+#include "utils/jsonFwd.hpp"
+
+// Defined in material.cpp. Not ADL to_json/from_json: they need the TextureManager
+// to turn texture handles into paths and back, so they are called explicitly.
+namespace serialization
+{
+    // Texture slots are written as file paths; absent slots are omitted.
+    Json materialToJson(const Material &material, const TextureManager &texMgr);
+
+    // Missing keys keep Material's defaults; texture paths are loaded through texMgr.
+    Material materialFromJson(const Json &j, TextureManager &texMgr);
+} // namespace serialization
+
+#pragma endregion MaterialSerialization

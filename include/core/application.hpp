@@ -11,6 +11,7 @@
 #include "core/timer.hpp"
 #include "core/window.hpp"
 #include "input/inputManager.hpp"
+#include "modelManager.hpp"
 #include "render/renderTarget.hpp"
 #include "render/renderer.hpp"
 #include "scene/scene.hpp"
@@ -19,7 +20,7 @@
 // ---------------------------------------------------------------------------
 // Application — top-level owner of the engine lifecycle.
 //
-// Owns the window, the shared services (input, textures, scene, renderer) and
+// Owns the window, the shared services (input, textures, models, scene, renderer) and
 // the stack of Layers. The behaviour itself lives in the layers.
 //
 // Usage:
@@ -45,6 +46,7 @@ private:
     Timer timer_;
     InputManager inputManager_;
     TextureManager textureManager_;
+    ModelManager modelManager_;
     Scene scene_;
     Renderer renderer_;
     ScreenTarget screenTarget_;

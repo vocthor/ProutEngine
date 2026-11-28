@@ -12,13 +12,15 @@ namespace
 Application::Application()
     : window_(WINDOW_WIDTH, WINDOW_HEIGHT, "ProutEngine"),
       inputManager_(window_.handle()),
+      modelManager_(textureManager_),
       scene_(Camera(static_cast<int>(WINDOW_WIDTH), static_cast<int>(WINDOW_HEIGHT), glm::vec3(0.0f, 0.0f, 2.0f))),
-      renderer_(scene_, textureManager_),
+      renderer_(scene_, textureManager_, modelManager_),
       screenTarget_(window_),
       ctx_{.window = window_,
            .timer = timer_,
            .inputManager = inputManager_,
            .textureManager = textureManager_,
+           .modelManager = modelManager_,
            .scene = scene_,
            .renderer = renderer_,
            .renderTarget = &screenTarget_}

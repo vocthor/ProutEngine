@@ -13,6 +13,7 @@ class ShaderProgram;
 struct Entity;
 class Scene;
 class TextureManager;
+class ModelManager;
 
 // ---------------------------------------------------------------------------
 // RenderCommand — one draw call: geometry + appearance + per-object transform
@@ -20,7 +21,7 @@ class TextureManager;
 struct RenderCommand
 {
     Mesh *mesh = nullptr;
-    Material *material = nullptr;
+    const Material *material = nullptr;
     ShaderProgram *shader = nullptr;
     glm::mat4 modelMatrix{1.0f};
     glm::mat3 normalMatrix{1.0f};
@@ -39,7 +40,7 @@ struct RenderCommand
 class Renderer
 {
 public:
-    Renderer(Scene &scene, TextureManager &texMgr);
+    Renderer(Scene &scene, TextureManager &texMgr, ModelManager &modelMgr);
 
     // glClear at the start of a frame.
     void beginFrame();
@@ -63,6 +64,7 @@ private:
 
     Scene &scene_;
     TextureManager &texMgr_;
+    ModelManager &modelMgr_;
     CameraUBO cameraUBO_;
 
     std::vector<RenderCommand> renderQueue_;

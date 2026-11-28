@@ -39,3 +39,15 @@ struct Transform
     // TODO : caching matrix() return value
     // and only recomputing it when position/rotation/scale changes
 };
+
+#pragma region TransformSerialization
+
+#include "utils/jsonFwd.hpp"
+
+// Defined in transform.cpp. nlohmann finds them through ADL (argument-dependent
+// lookup): they must stay in Transform's namespace, i.e. the global one.
+// Missing keys keep the field's default value.
+void to_json(Json &j, const Transform &transform);
+void from_json(const Json &j, Transform &transform);
+
+#pragma endregion TransformSerialization

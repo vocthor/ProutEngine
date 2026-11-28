@@ -11,9 +11,10 @@
 #include "scene/entity.hpp"
 #include "scene/scene.hpp"
 #include "textureManager.hpp"
+#include "modelManager.hpp"
 
-Renderer::Renderer(Scene &scene, TextureManager &texMgr)
-    : scene_{scene}, texMgr_{texMgr}
+Renderer::Renderer(Scene &scene, TextureManager &texMgr, ModelManager &modelMgr)
+    : scene_{scene}, texMgr_{texMgr}, modelMgr_{modelMgr}
 {
 }
 
@@ -31,13 +32,13 @@ void Renderer::submit(RenderCommand cmd)
 
 void Renderer::submit(const Entity &entity, ShaderProgram &shader)
 {
-    if (!entity.model)
+    if (entity.model == ModelHandle::Invalid)
         return;
 
     const glm::mat4 modelMatrix = entity.transform.getModelMatrix();
     const glm::mat3 normalMatrix = entity.transform.getNormalMatrix();
 
-    for (ModelPart &part : entity.model->parts())
+    for (ModelPart &part : modelMgr_.get(entity.model).parts())
     {
         submit(RenderCommand{
             .mesh = &part.mesh,
@@ -62,7 +63,7 @@ void Renderer::flush()
                      });
 
     ShaderProgram *activeShader = nullptr;
-    Material *activeMaterial = nullptr;
+    const Material *activeMaterial = nullptr;
 
     for (const RenderCommand &cmd : renderQueue_)
     {
