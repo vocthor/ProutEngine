@@ -8,7 +8,7 @@ class CameraUBO
 public:
     CameraUBO();
 
-    void update(const Camera &camera, float fovDeg, float nearPlane, float farPlane);
+    void update(const Camera &camera, float aspect);
 
 private:
     UBO ubo_;

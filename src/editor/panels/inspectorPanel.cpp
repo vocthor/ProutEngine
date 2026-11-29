@@ -1,5 +1,6 @@
 #include "editor/panels/inspectorPanel.hpp"
 
+#include <cfloat>
 #include <cmath>
 #include <cstddef>
 #include <utility>
@@ -57,13 +58,34 @@ namespace
         ::ImGui::ColorEdit3("Ambient", &scene.ambientColor.x);
     }
 
-    void drawCamera(Camera &camera)
+    // `camera` is the game's; `editorCamera` the one the viewport shows.
+    void drawGameCamera(Camera &camera, Camera &editorCamera)
     {
-        ::ImGui::SeparatorText("Camera");
+        ::ImGui::SeparatorText("Game Camera");
         ::ImGui::DragFloat3("Position", &camera.position.x, 0.05f);
         ::ImGui::DragFloat3("Direction", &camera.direction.x, 0.01f, -1.0f, 1.0f);
-        normalizeInPlace(camera.direction);
-        ::ImGui::DragFloat("Sensitivity", &camera.sensitivity, 0.001f, 0.001f, 1.0f, "%.3f");
+
+        ::ImGui::SeparatorText("Projection");
+        ::ImGui::DragFloat("FOV", &camera.fovDeg, 0.1f, Camera::MIN_FOV_DEG, Camera::MAX_FOV_DEG, "%.1f deg");
+        // Each plane is bounded by the other, so near never passes far.
+        ::ImGui::DragFloat("Near", &camera.nearPlane, 0.01f, Camera::MIN_NEAR_PLANE,
+                           camera.farPlane - Camera::MIN_DEPTH_RANGE, "%.3f");
+        ::ImGui::DragFloat("Far", &camera.farPlane, 0.5f, camera.nearPlane + Camera::MIN_DEPTH_RANGE, FLT_MAX,
+                           "%.2f");
+        // Also covers CTRL+Click input, which the drag limits above do not clamp.
+        camera.sanitize();
+
+        ::ImGui::Separator();
+        if (::ImGui::Button("Align with view"))
+        {
+            camera.position = editorCamera.position;
+            camera.direction = editorCamera.direction;
+        }
+        ::ImGui::SetItemTooltip("Moves the game camera to the current view. Its projection is kept.");
+        ::ImGui::SameLine();
+        if (::ImGui::Button("View from camera"))
+            editorCamera = camera;
+        ::ImGui::SetItemTooltip("Moves the view to the game camera, projection included.");
     }
 
     Action drawEntity(Entity &entity, const ModelManager &models)
@@ -162,7 +184,7 @@ namespace
     }
 } // namespace
 
-void InspectorPanel::draw(Scene &scene, ModelManager &models, Selection &selection)
+void InspectorPanel::draw(Scene &scene, ModelManager &models, Selection &selection, Camera &editorCamera)
 {
     using Kind = Selection::Kind;
 
@@ -182,7 +204,7 @@ void InspectorPanel::draw(Scene &scene, ModelManager &models, Selection &selecti
         drawSceneSettings(scene);
         break;
     case Kind::Camera:
-        drawCamera(scene.camera);
+        drawGameCamera(scene.camera, editorCamera);
         break;
     case Kind::Entity:
     {

@@ -13,7 +13,7 @@ Application::Application()
     : window_(WINDOW_WIDTH, WINDOW_HEIGHT, "ProutEngine"),
       inputManager_(window_.handle()),
       modelManager_(textureManager_),
-      scene_(Camera(static_cast<int>(WINDOW_WIDTH), static_cast<int>(WINDOW_HEIGHT), glm::vec3(0.0f, 0.0f, 2.0f))),
+      scene_(Camera{}),
       renderer_(scene_, textureManager_, modelManager_),
       screenTarget_(window_),
       ctx_{.window = window_,
@@ -23,7 +23,8 @@ Application::Application()
            .modelManager = modelManager_,
            .scene = scene_,
            .renderer = renderer_,
-           .renderTarget = &screenTarget_}
+           .renderTarget = &screenTarget_,
+           .renderCamera = &scene_.camera}
 {
     ::glEnable(GL_DEPTH_TEST);
     ::glDepthFunc(GL_LESS);

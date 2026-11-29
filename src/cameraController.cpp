@@ -16,6 +16,15 @@ void CameraController::update(float deltaTime)
     processMouseLook();
 }
 
+void CameraController::release()
+{
+    if (looking_)
+    {
+        input_.setCursorMode(GLFW_CURSOR_NORMAL);
+        looking_ = false;
+    }
+}
+
 void CameraController::processKeyboard(float deltaTime)
 {
     float speed = input_.isHeld(GLFW_KEY_LEFT_SHIFT) ? sprintSpeed_ : baseSpeed_;
@@ -50,8 +59,8 @@ void CameraController::processMouseLook()
             return;
         }
 
-        float rotX = camera_.sensitivity * (-delta.y); // reversed: y goes top-to-bottom
-        float rotY = camera_.sensitivity * delta.x;
+        float rotX = sensitivity_ * (-delta.y); // reversed: y goes top-to-bottom
+        float rotY = sensitivity_ * delta.x;
 
         // Vertical rotation (pitch) — clamp to avoid flipping
         glm::vec3 right = glm::normalize(glm::cross(camera_.direction, camera_.up));

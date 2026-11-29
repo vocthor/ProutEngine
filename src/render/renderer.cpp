@@ -18,9 +18,9 @@ Renderer::Renderer(Scene &scene, TextureManager &texMgr, ModelManager &modelMgr)
 {
 }
 
-void Renderer::beginFrame()
+void Renderer::beginFrame(const Camera &camera, float aspect)
 {
-    cameraUBO_.update(scene_.camera, 50.0f, 0.1f, 100.0f);
+    cameraUBO_.update(camera, aspect);
     ::glClearColor(scene_.ambientColor.r, scene_.ambientColor.g, scene_.ambientColor.b, scene_.ambientColor.a);
     ::glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 }

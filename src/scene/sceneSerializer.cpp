@@ -34,7 +34,9 @@ namespace SceneSerializer
         root["camera"] = {
             {"position", scene.camera.position},
             {"direction", scene.camera.direction},
-            {"sensitivity", scene.camera.sensitivity},
+            {"fov", scene.camera.fovDeg},
+            {"near", scene.camera.nearPlane},
+            {"far", scene.camera.farPlane},
         };
         root["ambientColor"] = scene.ambientColor;
 
@@ -132,18 +134,24 @@ namespace SceneSerializer
 
             const auto ambientColor = root.value("ambientColor", scene.ambientColor);
 
-            const Json camera = root.value("camera", Json::object());
-            const auto cameraPosition = camera.value("position", scene.camera.position);
-            const auto cameraDirection = camera.value("direction", scene.camera.direction);
-            const auto cameraSensitivity = camera.value("sensitivity", scene.camera.sensitivity);
+            // Missing keys keep the current camera's values.
+            Camera camera = scene.camera;
+            const Json jCamera = root.value("camera", Json::object());
+            camera.position = jCamera.value("position", camera.position);
+            camera.direction = jCamera.value("direction", camera.direction);
+            camera.fovDeg = jCamera.value("fov", camera.fovDeg);
+            camera.nearPlane = jCamera.value("near", camera.nearPlane);
+            camera.farPlane = jCamera.value("far", camera.farPlane);
+            if (!camera.sanitize())
+                Log::warning("SceneSerializer: '{}': invalid camera (zero direction, or fov / near / far out of "
+                             "range), corrected to fov {}, near {}, far {}",
+                             path.string(), camera.fovDeg, camera.nearPlane, camera.farPlane);
 
             // Commit: nothing below can throw.
             scene.entities = std::move(entities);
             scene.lights = std::move(lights);
             scene.ambientColor = ambientColor;
-            scene.camera.position = cameraPosition;
-            scene.camera.direction = cameraDirection;
-            scene.camera.sensitivity = cameraSensitivity;
+            scene.camera = camera;
         }
         catch (const Json::exception &e)
         {

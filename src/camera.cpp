@@ -1,15 +1,47 @@
 #include "camera.hpp"
 
-Camera::Camera(int width, int height, glm::vec3 pos)
-    : position{pos}, width{width}, height{height}
+#include <algorithm>
+
+#include <glm/gtc/matrix_transform.hpp>
+
+namespace
 {
+    // Below this squared length, a direction is considered zero.
+    constexpr float MIN_DIRECTION_LENGTH2 = 1e-8f;
+} // namespace
+
+glm::mat4 Camera::viewMatrix() const
+{
+    return glm::lookAt(position, position + direction, up);
 }
 
-void Camera::matrix(float FOVdeg, float nearPlane, float farPlane, ShaderProgram &shaderProgram)
+glm::mat4 Camera::projectionMatrix(float aspect) const
 {
-    glm::mat4 view = glm::lookAt(position, position + direction, up);
-    glm::mat4 projection = glm::perspective(glm::radians(FOVdeg), static_cast<float>(width) / height, nearPlane, farPlane);
+    return glm::perspective(glm::radians(fovDeg), aspect, nearPlane, farPlane);
+}
 
-    shaderProgram.setUniform<glm::mat4>("projection", projection);
-    shaderProgram.setUniform<glm::mat4>("view", view);
+bool Camera::sanitize()
+{
+    bool valid = true;
+
+    if (glm::dot(direction, direction) < MIN_DIRECTION_LENGTH2)
+    {
+        direction = DEFAULT_DIRECTION;
+        valid = false;
+    }
+    else
+    {
+        direction = glm::normalize(direction);
+    }
+
+    const float clampedFov = std::clamp(fovDeg, MIN_FOV_DEG, MAX_FOV_DEG);
+    const float clampedNear = std::max(nearPlane, MIN_NEAR_PLANE);
+    const float clampedFar = std::max(farPlane, clampedNear + MIN_DEPTH_RANGE);
+    if (clampedFov != fovDeg || clampedNear != nearPlane || clampedFar != farPlane)
+        valid = false;
+
+    fovDeg = clampedFov;
+    nearPlane = clampedNear;
+    farPlane = clampedFar;
+    return valid;
 }

@@ -20,13 +20,10 @@ CameraUBO::CameraUBO()
     ubo_.unbind();
 }
 
-void CameraUBO::update(const Camera &camera, float fovDeg, float nearPlane, float farPlane)
+void CameraUBO::update(const Camera &camera, float aspect)
 {
-    const glm::mat4 view = glm::lookAt(camera.position, camera.position + camera.direction, camera.up);
-    const glm::mat4 projection = glm::perspective(glm::radians(fovDeg),
-                                                  static_cast<float>(camera.width) / static_cast<float>(camera.height),
-                                                  nearPlane,
-                                                  farPlane);
+    const glm::mat4 view = camera.viewMatrix();
+    const glm::mat4 projection = camera.projectionMatrix(aspect);
     const glm::vec4 viewPos = glm::vec4(camera.position, 1.0f);
 
     ubo_.bind();
