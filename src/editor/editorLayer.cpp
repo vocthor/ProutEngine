@@ -7,6 +7,7 @@
 #include <imgui.h>
 #include <imgui_internal.h> // DockBuilder API
 
+#include "core/timer.hpp"
 #include "core/window.hpp"
 #include "render/renderTarget.hpp"
 #include "scene/scene.hpp"
@@ -43,12 +44,18 @@ void EditorLayer::onAttach()
     // The game now draws into the viewport instead of the screen.
     screenTarget_ = ctx().renderTarget;
     ctx().renderTarget = &viewportPanel_.target();
+    editorCamera_ = ctx().scene.camera;
+    editorCameraController_ = std::make_unique<CameraController>(editorCamera_, ctx().inputManager);
+    ctx().renderCamera = &editorCamera_;
+    ctx().gameInputEnabled = false;
 }
 
 void EditorLayer::onDetach()
 {
+    ctx().renderCamera = &ctx().scene.camera;
     ctx().renderTarget = screenTarget_;
     ctx().gameInputEnabled = true;
+    editorCameraController_.release();
     fileMenu_.reset();
     imgui_.reset();
 }
@@ -57,6 +64,10 @@ void EditorLayer::onDetach()
 void EditorLayer::onUpdate()
 {
     // Runs after GameLayer::onUpdate and before GameLayer::onRender.
+    if (viewportInputEnabled_)
+        editorCameraController_->update(ctx().timer.deltaTime());
+    else
+        editorCameraController_->release();
     viewportPanel_.applyRequestedSize();
 }
 
@@ -75,12 +86,12 @@ void EditorLayer::onRender()
         selection_ = {}; // indices into the old scene's lists
     setupDockSpace();
 
-    viewportPanel_.draw(ctx().scene.camera);
-    hierarchyPanel_.draw(ctx().scene, ctx().modelManager, selection_);
-    inspectorPanel_.draw(ctx().scene, ctx().modelManager, selection_);
+    viewportPanel_.draw(editorCamera_);
+    hierarchyPanel_.draw(ctx().scene, ctx().modelManager, selection_, editorCamera_);
+    inspectorPanel_.draw(ctx().scene, ctx().modelManager, selection_, editorCamera_);
 
-    // The game only gets input while the mouse is over the viewport.
-    ctx().gameInputEnabled = viewportPanel_.isHovered() && !::ImGui::GetIO().WantTextInput;
+    // The editor camera only gets input while the mouse is over the viewport.
+    viewportInputEnabled_ = viewportPanel_.isHovered() && !::ImGui::GetIO().WantTextInput;
 
     imgui_->endFrame();
 }

@@ -58,7 +58,7 @@ void GameLayer::onUpdate()
     if (ctx().gameInputEnabled)
         cameraController_->update(ctx().timer.deltaTime());
     else
-        ctx().inputManager.setCursorMode(GLFW_CURSOR_NORMAL);
+        cameraController_->release();
 
     // Lights flagged followCamera (e.g. the flashlight) stick to the camera.
     for (Light &light : scene.lights)
@@ -76,10 +76,9 @@ void GameLayer::onRender()
     RenderTarget &target = *ctx().renderTarget;
 
     target.bind();
-    scene.camera.width = static_cast<int>(target.width());
-    scene.camera.height = static_cast<int>(target.height());
+    float aspect = static_cast<float>(target.width()) / target.height();
 
-    ctx().renderer.beginFrame();
+    ctx().renderer.beginFrame(*ctx().renderCamera, aspect);
     for (auto &entity : scene.entities)
         ctx().renderer.submit(entity, *shaderProgram_);
     ctx().renderer.endFrame();

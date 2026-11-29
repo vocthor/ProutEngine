@@ -2,6 +2,7 @@
 
 #include <memory>
 
+#include "cameraController.hpp"
 #include "core/layer.hpp"
 #include "editor/imguiBackend.hpp"
 #include "editor/panels/hierarchyPanel.hpp"
@@ -39,5 +40,8 @@ private:
     Selection selection_; // shared by the hierarchy and the inspector
 
     RenderTarget *screenTarget_ = nullptr; // target to restore on detach
+    Camera editorCamera_;
+    std::unique_ptr<CameraController> editorCameraController_;
+    bool viewportInputEnabled_ = false;
     bool dockLayoutChecked_ = false;
 };

@@ -8,6 +8,7 @@ class Renderer;
 class TextureManager;
 class ModelManager;
 class RenderTarget;
+class Camera;
 
 // ---------------------------------------------------------------------------
 // EngineContext — services owned by Application and shared with every Layer.
@@ -24,6 +25,9 @@ struct EngineContext
     Renderer &renderer;
     /** The render target where the scene will be drawn. Can be either the screen or an offscreen buffer. Never null. */
     RenderTarget *renderTarget;
+    /** The camera the scene is drawn from. Defaults to the scene's (game) camera; the editor points it at its own
+     *  camera, so navigating the viewport never moves the game camera. Never null. */
+    Camera *renderCamera;
     /** Set by the editor: false when the game must not react to input (e.g. ImGui owns the mouse). */
     bool gameInputEnabled = true;
 };

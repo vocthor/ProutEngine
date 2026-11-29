@@ -25,18 +25,18 @@ namespace
     constexpr float POPUP_PATH_WIDTH = 450.0f;
     constexpr ImVec4 ERROR_COLOR{1.0f, 0.4f, 0.4f, 1.0f};
 
-    // New entities and lights are placed this far in front of the camera.
+    // New entities and lights are placed this far in front of the view camera.
     constexpr float SPAWN_DISTANCE = 3.0f;
 
-    glm::vec3 spawnPosition(const Scene &scene)
+    glm::vec3 spawnPosition(const Camera &viewCamera)
     {
-        return scene.camera.position + scene.camera.direction * SPAWN_DISTANCE;
+        return viewCamera.position + viewCamera.direction * SPAWN_DISTANCE;
     }
 
-    // Adds `entity` in front of the camera and selects it.
-    void addEntity(Scene &scene, Selection &selection, Entity entity)
+    // Adds `entity` in front of the view camera and selects it.
+    void addEntity(Scene &scene, Selection &selection, const Camera &viewCamera, Entity entity)
     {
-        entity.transform.position = spawnPosition(scene);
+        entity.transform.position = spawnPosition(viewCamera);
         scene.entities.push_back(std::move(entity));
         selection = {Selection::Kind::Entity, scene.entities.size() - 1};
     }
@@ -61,12 +61,12 @@ namespace
     }
 } // namespace
 
-void HierarchyPanel::draw(Scene &scene, ModelManager &models, Selection &selection)
+void HierarchyPanel::draw(Scene &scene, ModelManager &models, Selection &selection, const Camera &viewCamera)
 {
     ::ImGui::Begin(WINDOW_NAME);
 
-    drawAddMenu(scene, models, selection);
-    drawAddModelPopup(scene, models, selection);
+    drawAddMenu(scene, models, selection, viewCamera);
+    drawAddModelPopup(scene, models, selection, viewCamera);
     ::ImGui::Separator();
     drawObjectList(scene, selection);
 
@@ -78,7 +78,7 @@ void HierarchyPanel::draw(Scene &scene, ModelManager &models, Selection &selecti
 }
 
 // ---------------------------------------------------------------------------
-void HierarchyPanel::drawAddMenu(Scene &scene, ModelManager &models, Selection &selection)
+void HierarchyPanel::drawAddMenu(Scene &scene, ModelManager &models, Selection &selection, const Camera &viewCamera)
 {
     if (::ImGui::Button("Add"))
         ::ImGui::OpenPopup(ADD_MENU_POPUP);
@@ -87,7 +87,7 @@ void HierarchyPanel::drawAddMenu(Scene &scene, ModelManager &models, Selection &
     if (::ImGui::BeginPopup(ADD_MENU_POPUP))
     {
         if (::ImGui::MenuItem("Cube"))
-            addEntity(scene, selection,
+            addEntity(scene, selection, viewCamera,
                       Entity{.name = SceneEditing::uniqueEntityName(scene, "Cube"), .model = models.load(BUILTIN_CUBE)});
         if (::ImGui::MenuItem("Model..."))
             openAddModelPopup = true;
@@ -101,8 +101,8 @@ void HierarchyPanel::drawAddMenu(Scene &scene, ModelManager &models, Selection &
             {
                 scene.lights.push_back(Light{
                     .type = static_cast<LightType>(i),
-                    .position = spawnPosition(scene),
-                    .direction = scene.camera.direction,
+                    .position = spawnPosition(viewCamera),
+                    .direction = viewCamera.direction,
                 });
                 selection = {Selection::Kind::Light, scene.lights.size() - 1};
             }
@@ -122,7 +122,8 @@ void HierarchyPanel::drawAddMenu(Scene &scene, ModelManager &models, Selection &
     }
 }
 
-void HierarchyPanel::drawAddModelPopup(Scene &scene, ModelManager &models, Selection &selection)
+void HierarchyPanel::drawAddModelPopup(Scene &scene, ModelManager &models, Selection &selection,
+                                       const Camera &viewCamera)
 {
     ::ImGui::SetNextWindowPos(::ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     if (!::ImGui::BeginPopupModal(ADD_MODEL_POPUP, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
@@ -151,7 +152,7 @@ void HierarchyPanel::drawAddModelPopup(Scene &scene, ModelManager &models, Selec
         else
         {
             const std::string stem = std::filesystem::path(modelPathInput_).stem().string();
-            addEntity(scene, selection,
+            addEntity(scene, selection, viewCamera,
                       Entity{.name = SceneEditing::uniqueEntityName(scene, stem.empty() ? "Model" : stem),
                              .model = handle});
             ::ImGui::CloseCurrentPopup();
@@ -170,7 +171,7 @@ void HierarchyPanel::drawObjectList(const Scene &scene, Selection &selection)
     using Kind = Selection::Kind;
 
     drawRow("Scene", selection, {Kind::Scene});
-    drawRow("Camera", selection, {Kind::Camera});
+    drawRow("Game Camera", selection, {Kind::Camera});
 
     // "###": the ID ignores the count, so the node stays open when it changes.
     constexpr ImGuiTreeNodeFlags GROUP_FLAGS = ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth;

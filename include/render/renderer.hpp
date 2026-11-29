@@ -43,7 +43,7 @@ public:
     Renderer(Scene &scene, TextureManager &texMgr, ModelManager &modelMgr);
 
     // glClear at the start of a frame.
-    void beginFrame();
+    void beginFrame(const Camera &camera, float aspect);
 
     // Enqueue a single pre-built draw command.
     void submit(RenderCommand cmd);

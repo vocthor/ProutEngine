@@ -2,10 +2,8 @@
 
 #include <vector>
 
-#include "camera.hpp"
 #include "render/mesh.hpp"
 #include "render/material.hpp"
-#include "render/shaderProgram.hpp"
 
 // One rendered unit: pure geometry paired with its appearance.
 struct ModelPart
@@ -17,8 +15,6 @@ struct ModelPart
 class Model
 {
 public:
-    void draw(ShaderProgram &shaderProgram, Camera &camera, TextureManager &textureManager);
-
     std::vector<ModelPart> &parts() { return parts_; }
 
 private:
