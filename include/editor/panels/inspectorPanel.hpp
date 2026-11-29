@@ -10,7 +10,8 @@ struct Selection;
 // HierarchyPanel (scene settings, game camera, an entity or a light). Entities
 // and lights can also be duplicated (the copy gets selected) or deleted.
 // The game camera can be aligned with `editorCamera` (the view), and the view
-// moved to the game camera.
+// moved to the game camera. "Focus" moves the view onto the selected entity,
+// light or game camera (see CameraFocus).
 // ---------------------------------------------------------------------------
 class InspectorPanel
 {

@@ -6,6 +6,8 @@
 
 #include <imgui.h>
 
+#include "editor/sceneIcons.hpp"
+#include "editor/transformGizmo.hpp"
 #include "editor/viewGizmo.hpp"
 
 namespace
@@ -46,7 +48,7 @@ void ViewportPanel::applyRequestedSize()
     target_.resize(requestedWidth_, requestedHeight_);
 }
 
-void ViewportPanel::draw(Camera &camera)
+void ViewportPanel::draw(Camera &viewCamera, Scene &scene, const Selection &selection)
 {
     ::ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
     ::ImGui::Begin(WINDOW_NAME, nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
@@ -62,21 +64,37 @@ void ViewportPanel::draw(Camera &camera)
     const ImVec2 imageMin = ::ImGui::GetItemRectMin();
     const ImVec2 imageMax = ::ImGui::GetItemRectMax();
 
+    // Overlays, each drawn over the previous ones.
+    SceneIcons::draw(scene, selection, viewCamera, imageMin, imageMax);
+    const bool transformGizmoOwnsMouse = TransformGizmo::draw(scene, selection, viewCamera, imageMin, imageMax);
     drawFrameRate(imageMin);
 
     // Before the button below: the cube only takes a click while no item is active.
-    const ViewGizmo::Interaction gizmo = ViewGizmo::draw(camera, imageMin, imageMax);
+    const ViewGizmo::Interaction viewGizmo = ViewGizmo::draw(viewCamera, imageMin, imageMax);
 
     // Invisible button over the image: it owns the clicks made on the viewport
     // (the title bar stays free for moving the window), and stays active while
     // the mouse is held, even if it leaves the image during a camera drag.
-    ::ImGui::SetCursorScreenPos(imageMin);
-    ::ImGui::InvisibleButton("##viewport_input", ImVec2(imageMax.x - imageMin.x, imageMax.y - imageMin.y),
-                             ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
+    // It is left out while the transform gizmo owns the mouse, which only takes a
+    // click while no item is hovered; but never during a camera drag, which
+    // would end it.
+    if (cameraDragging_ || !transformGizmoOwnsMouse)
+    {
+        ::ImGui::SetCursorScreenPos(imageMin);
+        ::ImGui::InvisibleButton("##viewport_input", ImVec2(imageMax.x - imageMin.x, imageMax.y - imageMin.y),
+                                 ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
+        cameraDragging_ = ::ImGui::IsItemActive();
 
-    // The game gets no input while the cube is used, or hovered (unless a camera
-    // drag started elsewhere is passing over it).
-    hovered_ = !gizmo.active && (::ImGui::IsItemActive() || (::ImGui::IsItemHovered() && !gizmo.hovered));
+        // The view camera gets no input while the cube is used, or hovered
+        // (unless a camera drag started elsewhere is passing over it).
+        hovered_ = !viewGizmo.active &&
+                   (::ImGui::IsItemActive() || (::ImGui::IsItemHovered() && !viewGizmo.hovered));
+    }
+    else
+    {
+        cameraDragging_ = false;
+        hovered_ = false;
+    }
 
     ::ImGui::End();
     ::ImGui::PopStyleVar();

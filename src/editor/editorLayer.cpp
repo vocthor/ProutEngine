@@ -86,7 +86,7 @@ void EditorLayer::onRender()
         selection_ = {}; // indices into the old scene's lists
     setupDockSpace();
 
-    viewportPanel_.draw(editorCamera_);
+    viewportPanel_.draw(editorCamera_, ctx().scene, selection_);
     hierarchyPanel_.draw(ctx().scene, ctx().modelManager, selection_, editorCamera_);
     inspectorPanel_.draw(ctx().scene, ctx().modelManager, selection_, editorCamera_);
 

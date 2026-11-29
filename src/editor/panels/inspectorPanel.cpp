@@ -8,6 +8,7 @@
 #include <imgui.h>
 #include <imgui_stdlib.h>
 
+#include "editor/cameraFocus.hpp"
 #include "editor/sceneEditing.hpp"
 #include "editor/selection.hpp"
 #include "modelManager.hpp"
@@ -120,8 +121,10 @@ namespace
 
         // Overwritten every frame when the light follows the camera.
         ::ImGui::BeginDisabled(light.followCamera);
-        if (light.type != LightType::DIRECTIONAL)
-            ::ImGui::DragFloat3("Position", &light.position.x, 0.05f);
+        ::ImGui::DragFloat3("Position", &light.position.x, 0.05f);
+        if (light.type == LightType::DIRECTIONAL)
+            ::ImGui::SetItemTooltip("Only places the light's icon in the editor: "
+                                    "a directional light lights the whole scene.");
         if (light.type != LightType::POINT)
         {
             ::ImGui::DragFloat3("Direction", &light.direction.x, 0.01f, -1.0f, 1.0f);
@@ -194,6 +197,14 @@ void InspectorPanel::draw(Scene &scene, ModelManager &models, Selection &selecti
     if ((selection.kind == Kind::Entity && selection.index >= scene.entities.size()) ||
         (selection.kind == Kind::Light && selection.index >= scene.lights.size()))
         selection = {};
+
+    // Objects placed in the scene: the view can be moved onto them.
+    if (selection.kind == Kind::Entity || selection.kind == Kind::Light || selection.kind == Kind::Camera)
+    {
+        if (::ImGui::Button("Focus"))
+            CameraFocus::focus(editorCamera, scene, models, selection);
+        ::ImGui::SetItemTooltip("Moves the view onto this object, keeping the view direction.");
+    }
 
     switch (selection.kind)
     {
