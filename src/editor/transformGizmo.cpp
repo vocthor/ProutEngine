@@ -8,8 +8,8 @@
 
 #include <ImGuizmo.h> // after imgui.h, which it needs
 
-#include "camera.hpp"
 #include "editor/selection.hpp"
+#include "scene/camera.hpp"
 #include "scene/scene.hpp"
 
 namespace

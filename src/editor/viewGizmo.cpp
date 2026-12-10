@@ -9,7 +9,7 @@
 
 #include <ImGuizmo.h> // after imgui.h, which it needs
 
-#include "camera.hpp"
+#include "scene/camera.hpp"
 
 namespace
 {

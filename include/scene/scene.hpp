@@ -4,7 +4,7 @@
 
 #include <glm/glm.hpp>
 
-#include "camera.hpp"
+#include "scene/camera.hpp"
 #include "scene/entity.hpp"
 #include "scene/light.hpp"
 

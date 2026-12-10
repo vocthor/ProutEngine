@@ -1,4 +1,4 @@
-#include "cameraController.hpp"
+#include "scene/cameraController.hpp"
 
 #include <cmath>
 

@@ -7,11 +7,11 @@
 
 #include <glm/glm.hpp>
 
-#include "camera.hpp"
 #include "core/vertex.hpp"
 #include "editor/selection.hpp"
 #include "model.hpp"
 #include "modelManager.hpp"
+#include "scene/camera.hpp"
 #include "scene/entity.hpp"
 #include "scene/scene.hpp"
 

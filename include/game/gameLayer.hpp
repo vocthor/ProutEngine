@@ -2,11 +2,11 @@
 
 #include <memory>
 
-#include "cameraController.hpp"
 #include "core/layer.hpp"
 #include "input/signal.hpp"
 #include "model.hpp"
 #include "render/shaderProgram.hpp"
+#include "scene/cameraController.hpp"
 
 // ---------------------------------------------------------------------------
 // GameLayer — the game itself: builds the scene, moves the camera, submits the
