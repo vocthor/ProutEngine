@@ -1,7 +1,7 @@
 #pragma once
 
-#include "camera.hpp"
 #include "render/gpuBuffer.hpp"
+#include "scene/camera.hpp"
 
 class CameraUBO
 {

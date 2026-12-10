@@ -13,10 +13,10 @@
 #include "render/renderTarget.hpp"
 #include "render/renderer.hpp"
 #include "render/shader.hpp"
+#include "render/textureManager.hpp"
 #include "scene/light.hpp"
 #include "scene/scene.hpp"
 #include "scene/sceneSerializer.hpp"
-#include "textureManager.hpp"
 #include "utils/log.hpp"
 
 // ---------------------------------------------------------------------------

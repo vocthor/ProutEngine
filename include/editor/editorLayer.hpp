@@ -2,7 +2,6 @@
 
 #include <memory>
 
-#include "cameraController.hpp"
 #include "core/layer.hpp"
 #include "editor/imguiBackend.hpp"
 #include "editor/panels/hierarchyPanel.hpp"
@@ -10,6 +9,7 @@
 #include "editor/panels/viewportPanel.hpp"
 #include "editor/sceneFileMenu.hpp"
 #include "editor/selection.hpp"
+#include "scene/cameraController.hpp"
 
 class RenderTarget;
 

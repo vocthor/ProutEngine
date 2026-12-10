@@ -2,7 +2,7 @@
 
 #include <glm/glm.hpp>
 
-#include "textureManager.hpp"
+#include "render/textureManager.hpp"
 
 // PBR Material — struct-based like Unreal (albedo, metallic, roughness, ao, normal).
 // Each texture slot is optional; when Invalid the shader uses the scalar fallback.

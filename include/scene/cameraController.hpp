@@ -1,7 +1,7 @@
 #pragma once
 
-#include "camera.hpp"
 #include "input/inputManager.hpp"
+#include "scene/camera.hpp"
 
 class CameraController
 {

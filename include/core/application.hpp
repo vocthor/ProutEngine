@@ -14,8 +14,8 @@
 #include "modelManager.hpp"
 #include "render/renderTarget.hpp"
 #include "render/renderer.hpp"
+#include "render/textureManager.hpp"
 #include "scene/scene.hpp"
-#include "textureManager.hpp"
 
 // ---------------------------------------------------------------------------
 // Application — top-level owner of the engine lifecycle.

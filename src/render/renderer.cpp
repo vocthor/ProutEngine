@@ -8,9 +8,9 @@
 #include "render/mesh.hpp"
 #include "render/material.hpp"
 #include "render/shaderProgram.hpp"
+#include "render/textureManager.hpp"
 #include "scene/entity.hpp"
 #include "scene/scene.hpp"
-#include "textureManager.hpp"
 #include "modelManager.hpp"
 
 Renderer::Renderer(Scene &scene, TextureManager &texMgr, ModelManager &modelMgr)

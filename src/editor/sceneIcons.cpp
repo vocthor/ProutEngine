@@ -11,19 +11,19 @@
 
 #include <glm/glm.hpp>
 
-#include "camera.hpp"
 #include "editor/selection.hpp"
+#include "scene/camera.hpp"
 #include "scene/light.hpp"
 #include "scene/scene.hpp"
 
 namespace
 {
     // --- Look ------------------------------------------------------------------
-    constexpr float ICON_RADIUS = 12.0f;       // pixels
-    constexpr float BACKDROP_MARGIN = 3.0f;    // dark disc around the icon, in pixels
-    constexpr float LINE_THICKNESS = 1.5f;     // arrows and frustum
-    constexpr float OUTLINE_THICKNESS = 1.0f;  // around the icon shapes
-    constexpr float ARROW_HEAD_SIZE = 8.0f;    // pixels
+    constexpr float ICON_RADIUS = 12.0f;      // pixels
+    constexpr float BACKDROP_MARGIN = 3.0f;   // dark disc around the icon, in pixels
+    constexpr float LINE_THICKNESS = 1.5f;    // arrows and frustum
+    constexpr float OUTLINE_THICKNESS = 1.0f; // around the icon shapes
+    constexpr float ARROW_HEAD_SIZE = 8.0f;   // pixels
 
     constexpr ImU32 BACKDROP_COLOR = IM_COL32(20, 20, 20, 170);
     constexpr ImU32 OUTLINE_COLOR = IM_COL32(235, 235, 235, 230);
@@ -305,7 +305,8 @@ void SceneIcons::draw(const Scene &scene, const Selection &selection, const Came
     if (const std::optional<ScreenPoint> at = projector.point(scene.camera.position))
         icons.push_back({*at, IconShape::Camera, CAMERA_COLOR});
 
-    std::ranges::sort(icons, std::ranges::greater{}, [](const Icon &icon) { return icon.at.depth; });
+    std::ranges::sort(icons, std::ranges::greater{}, [](const Icon &icon)
+                      { return icon.at.depth; });
     for (const Icon &icon : icons)
         drawIcon(drawList, icon);
 
