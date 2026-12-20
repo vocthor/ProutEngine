@@ -153,20 +153,19 @@ namespace
     }
 
     // --- Structural changes ------------------------------------------------------
-    // The copy is added at the end of the list and selected; a deleted object
-    // leaves nothing selected.
+    // The copy is added and selected (an entity copy gets a new EntityId; a light
+    // copy goes at the end of the list); a deleted object leaves nothing selected.
     void applyEntityAction(Scene &scene, Selection &selection, Action action)
     {
         if (action == Action::Duplicate)
         {
-            Entity copy = scene.entities[selection.index];
+            Entity copy = scene.findEntity(selection.entity);
             copy.name = SceneEditing::uniqueEntityName(scene, copy.name);
-            scene.entities.push_back(std::move(copy));
-            selection.index = scene.entities.size() - 1;
+            selection.entity = scene.addEntity(std::move(copy));
         }
         else if (action == Action::Delete)
         {
-            scene.entities.erase(scene.entities.begin() + static_cast<std::ptrdiff_t>(selection.index));
+            scene.removeEntity(selection.entity);
             selection = {};
         }
     }
@@ -193,8 +192,8 @@ void InspectorPanel::draw(Scene &scene, ModelManager &models, Selection &selecti
 
     ::ImGui::Begin(WINDOW_NAME);
 
-    // An index left out of range by a removal elsewhere selects nothing.
-    if ((selection.kind == Kind::Entity && selection.index >= scene.entities.size()) ||
+    // An entity or a light removed elsewhere selects nothing.
+    if ((selection.kind == Kind::Entity && !scene.hasEntity(selection.entity)) ||
         (selection.kind == Kind::Light && selection.index >= scene.lights.size()))
         selection = {};
 
@@ -219,7 +218,7 @@ void InspectorPanel::draw(Scene &scene, ModelManager &models, Selection &selecti
         break;
     case Kind::Entity:
     {
-        const Action action = drawEntity(scene.entities[selection.index], models);
+        const Action action = drawEntity(scene.findEntity(selection.entity), models);
         applyEntityAction(scene, selection, action);
         break;
     }

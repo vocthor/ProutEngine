@@ -47,7 +47,7 @@ void GameLayer::onDetach()
 {
     escConn_.disconnect();
     cameraController_.reset();
-    ctx().scene.entities.clear();
+    ctx().scene.clear();
 }
 
 // ---------------------------------------------------------------------------
@@ -79,7 +79,7 @@ void GameLayer::onRender()
     float aspect = static_cast<float>(target.width()) / target.height();
 
     ctx().renderer.beginFrame(*ctx().renderCamera, aspect);
-    for (auto &entity : scene.entities)
+    for (const Entity &entity : scene.getEntities())
         ctx().renderer.submit(entity, *shaderProgram_);
     ctx().renderer.endFrame();
 }

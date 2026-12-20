@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <fstream>
+#include <ranges>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -41,7 +42,7 @@ namespace SceneSerializer
         root["ambientColor"] = scene.ambientColor;
 
         Json entities = Json::array();
-        for (const Entity &entity : scene.entities)
+        for (const Entity &entity : scene.getEntities())
             entities.push_back(serialization::entityToJson(entity, modelMgr));
         root["entities"] = std::move(entities);
 
@@ -123,9 +124,10 @@ namespace SceneSerializer
             // Parse everything into temporaries first: if anything throws,
             // the scene is left untouched. (Models and textures loaded on the
             // way stay in their manager's cache, which is harmless.)
-            std::vector<Entity> entities;
-            for (const Json &jEntity : root.value("entities", Json::array()))
-                entities.push_back(serialization::entityFromJson(jEntity, modelMgr));
+            auto entities = root.value("entities", Json::array()) |
+                            std::views::transform([&](const Json &jEntity)
+                                                  { return serialization::entityFromJson(jEntity, modelMgr); }) |
+                            std::ranges::to<std::vector>();
 
             auto lights = root.value("lights", std::vector<Light>{});
             if (lights.size() > static_cast<std::size_t>(MAX_LIGHTS))
@@ -147,8 +149,19 @@ namespace SceneSerializer
                              "range), corrected to fov {}, near {}, far {}",
                              path.string(), camera.fovDeg, camera.nearPlane, camera.farPlane);
 
-            // Commit: nothing below can throw.
-            scene.entities = std::move(entities);
+            // Commit: everything is parsed, nothing below can fail on a bad file.
+            // clear() replaces the previous content (addEntity only adds) and keeps the camera.
+            scene.clear();
+            for (Entity &entity : entities)
+            {
+                // addEntity keeps the file's id, unless it is missing or already taken.
+                const EntityId wanted = entity.id;
+                const EntityId id = scene.addEntity(std::move(entity));
+                if (wanted != EntityId::Invalid && id != wanted)
+                    Log::warning("SceneSerializer: '{}': entity '{}' has the same id as another one, a new one "
+                                 "is generated",
+                                 path.string(), scene.findEntity(id).name);
+            }
             scene.lights = std::move(lights);
             scene.ambientColor = ambientColor;
             scene.camera = camera;

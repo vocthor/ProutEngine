@@ -86,9 +86,9 @@ bool CameraFocus::focus(Camera &viewCamera, const Scene &scene, ModelManager &mo
     {
     case Selection::Kind::Entity:
     {
-        if (selection.index >= scene.entities.size())
+        if (!scene.hasEntity(selection.entity))
             return false;
-        const Entity &entity = scene.entities[selection.index];
+        const Entity &entity = scene.findEntity(selection.entity);
         if (const std::optional<Sphere> bounds = worldBounds(entity, models))
         {
             target = bounds->center;

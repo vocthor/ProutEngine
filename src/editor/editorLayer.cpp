@@ -83,7 +83,7 @@ void EditorLayer::onRender()
     // The menu bar must come before the dockspace: it shrinks the main viewport's
     // work area, which DockSpaceOverViewport then fills.
     if (fileMenu_->draw())
-        selection_ = {}; // indices into the old scene's lists
+        selection_ = {}; // IDs and indices of the old scene
     setupDockSpace();
 
     viewportPanel_.draw(editorCamera_, ctx().scene, selection_);

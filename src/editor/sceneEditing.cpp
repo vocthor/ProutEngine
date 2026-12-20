@@ -14,7 +14,7 @@ const char *SceneEditing::lightTypeName(LightType type)
 std::string SceneEditing::uniqueEntityName(const Scene &scene, const std::string &base)
 {
     auto taken = [&](const std::string &name)
-    { return std::ranges::any_of(scene.entities, [&](const Entity &e) { return e.name == name; }); };
+    { return std::ranges::any_of(scene.getEntities(), [&](const Entity &e) { return e.name == name; }); };
 
     if (!taken(base))
         return base;

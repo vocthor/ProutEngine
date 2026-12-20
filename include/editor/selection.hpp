@@ -2,12 +2,15 @@
 
 #include <cstddef>
 
+#include "scene/entity.hpp" // EntityId
+
 // ---------------------------------------------------------------------------
 // Selection — the scene object selected in the HierarchyPanel and edited in the
 // InspectorPanel. Owned by the EditorLayer, shared by both panels.
 //
-// Entities and lights are referred to by their index in the scene's lists. The
-// index goes out of range when objects are removed: check it before use.
+// Entities are referred to by their EntityId, lights by their index in the
+// scene's list. Both can go stale when objects are removed or another scene is
+// loaded: check them before use (Scene::hasEntity, index < lights.size()).
 // ---------------------------------------------------------------------------
 struct Selection
 {
@@ -16,12 +19,13 @@ struct Selection
         None,
         Scene, // scene-wide settings (ambient color)
         Camera,
-        Entity, // scene.entities[index]
+        Entity, // scene.findEntity(entity)
         Light,  // scene.lights[index]
     };
 
     Kind kind = Kind::None;
-    std::size_t index = 0; // only meaningful for Entity and Light
+    std::size_t index = 0;               // only meaningful for Light
+    EntityId entity = EntityId::Invalid; // only meaningful for Entity
 
     bool operator==(const Selection &) const = default;
 };

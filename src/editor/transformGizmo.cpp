@@ -21,8 +21,8 @@ namespace
         switch (selection.kind)
         {
         case Selection::Kind::Entity:
-            if (selection.index < scene.entities.size())
-                return &scene.entities[selection.index].transform.position;
+            if (scene.hasEntity(selection.entity))
+                return &scene.findEntity(selection.entity).transform.position;
             break;
         case Selection::Kind::Light:
             if (selection.index < scene.lights.size() && !scene.lights[selection.index].followCamera)

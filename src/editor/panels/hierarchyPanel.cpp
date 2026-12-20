@@ -1,6 +1,7 @@
 #include "editor/panels/hierarchyPanel.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <format>
 #include <string>
@@ -37,16 +38,19 @@ namespace
     void addEntity(Scene &scene, Selection &selection, const Camera &viewCamera, Entity entity)
     {
         entity.transform.position = spawnPosition(viewCamera);
-        scene.entities.push_back(std::move(entity));
-        selection = {Selection::Kind::Entity, scene.entities.size() - 1};
+        selection = {.kind = Selection::Kind::Entity, .entity = scene.addEntity(std::move(entity))};
     }
 
     // One row of the list: shows `label` as is, and selects `target` when clicked.
     void drawRow(const char *label, Selection &selection, const Selection &target)
     {
         // The row's ID comes from its target: labels are neither unique nor free of "##".
+        // The 64-bit EntityId does not fit in an int: its bytes are hashed instead.
+        const auto entityId = static_cast<std::uint64_t>(target.entity);
+        const char *entityIdBytes = reinterpret_cast<const char *>(&entityId);
         ::ImGui::PushID(static_cast<int>(target.kind));
         ::ImGui::PushID(static_cast<int>(target.index));
+        ::ImGui::PushID(entityIdBytes, entityIdBytes + sizeof(entityId));
 
         ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen |
                                    ImGuiTreeNodeFlags_SpanAvailWidth;
@@ -56,6 +60,7 @@ namespace
         if (::ImGui::IsItemClicked())
             selection = target;
 
+        ::ImGui::PopID();
         ::ImGui::PopID();
         ::ImGui::PopID();
     }
@@ -176,14 +181,12 @@ void HierarchyPanel::drawObjectList(const Scene &scene, Selection &selection)
     // "###": the ID ignores the count, so the node stays open when it changes.
     constexpr ImGuiTreeNodeFlags GROUP_FLAGS = ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth;
 
-    const std::string entitiesLabel = std::format("Entities ({})###entities", scene.entities.size());
+    const std::string entitiesLabel = std::format("Entities ({})###entities", std::ranges::size(scene.getEntities()));
     if (::ImGui::TreeNodeEx(entitiesLabel.c_str(), GROUP_FLAGS))
     {
-        for (std::size_t i = 0; i < scene.entities.size(); ++i)
-        {
-            const std::string &name = scene.entities[i].name;
-            drawRow(name.empty() ? "<unnamed>" : name.c_str(), selection, {Kind::Entity, i});
-        }
+        for (const Entity &entity : scene.getEntities())
+            drawRow(entity.name.empty() ? "<unnamed>" : entity.name.c_str(), selection,
+                    {.kind = Kind::Entity, .entity = entity.id});
         ::ImGui::TreePop();
     }
 
