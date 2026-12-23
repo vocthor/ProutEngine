@@ -7,6 +7,7 @@
 #include <imgui.h>
 #include <imgui_internal.h> // DockBuilder API
 
+#include "core/engineContext.hpp"
 #include "core/timer.hpp"
 #include "core/window.hpp"
 #include "render/renderTarget.hpp"
@@ -47,15 +48,20 @@ void EditorLayer::onAttach()
     editorCamera_ = ctx().scene.camera;
     editorCameraController_ = std::make_unique<CameraController>(editorCamera_, ctx().inputManager);
     ctx().renderCamera = &editorCamera_;
-    ctx().gameInputEnabled = false;
+    ctx().simulationState = EngineContext::SimulationState::Editing;
+    playMode_ = std::make_unique<PlayModeController>(ctx());
 }
 
 void EditorLayer::onDetach()
 {
+    // Leaving the editor ends the play session; without the editor, the game plays.
+    playMode_->stop();
+    playMode_.reset();
+    ctx().simulationState = EngineContext::SimulationState::Playing;
+
     ctx().renderCamera = &ctx().scene.camera;
     ctx().renderTarget = screenTarget_;
-    ctx().gameInputEnabled = true;
-    editorCameraController_.release();
+    editorCameraController_.reset();
     fileMenu_.reset();
     imgui_.reset();
 }
@@ -64,7 +70,12 @@ void EditorLayer::onDetach()
 void EditorLayer::onUpdate()
 {
     // Runs after GameLayer::onUpdate and before GameLayer::onRender.
-    if (viewportInputEnabled_)
+    // Editing: the viewport shows the editor camera, moved by the user. Playing
+    // or paused: it shows the game camera, as the player sees it.
+    const bool editing = playMode_->isEditing();
+    ctx().renderCamera = editing ? &editorCamera_ : &ctx().scene.camera;
+
+    if (editing && viewportInputEnabled_)
         editorCameraController_->update(ctx().timer.deltaTime());
     else
         editorCameraController_->release();
@@ -82,12 +93,21 @@ void EditorLayer::onRender()
 
     // The menu bar must come before the dockspace: it shrinks the main viewport's
     // work area, which DockSpaceOverViewport then fills.
-    if (fileMenu_->draw())
+    if (::ImGui::BeginMainMenuBar())
+    {
+        fileMenu_->drawMenu(playMode_->isEditing());
+        playMode_->drawToolbar(); // Stop keeps the selection: the restored entities have the same IDs
+        ::ImGui::EndMainMenuBar();
+    }
+    if (fileMenu_->drawPopups(playMode_->isEditing()))
         selection_ = {}; // IDs and indices of the old scene
     setupDockSpace();
 
-    viewportPanel_.draw(editorCamera_, ctx().scene, selection_);
-    hierarchyPanel_.draw(ctx().scene, ctx().modelManager, selection_, editorCamera_);
+    // The camera the viewport image was rendered from this frame (set in onUpdate,
+    // before Play or Stop may have been clicked above).
+    Camera &viewCamera = *ctx().renderCamera;
+    viewportPanel_.draw(viewCamera, ctx().scene, selection_, &viewCamera == &editorCamera_);
+    hierarchyPanel_.draw(ctx().scene, ctx().modelManager, selection_, viewCamera); // spawns in front of it
     inspectorPanel_.draw(ctx().scene, ctx().modelManager, selection_, editorCamera_);
 
     // The editor camera only gets input while the mouse is over the viewport.

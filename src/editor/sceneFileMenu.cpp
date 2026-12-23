@@ -33,22 +33,10 @@ SceneFileMenu::SceneFileMenu(Scene &scene, ModelManager &models, TextureManager 
 {
 }
 
-bool SceneFileMenu::draw()
-{
-    sceneReplaced_ = false;
-    drawMenuBar();
-    handleShortcuts();
-    drawPopups();
-    return sceneReplaced_;
-}
-
 // ---------------------------------------------------------------------------
-void SceneFileMenu::drawMenuBar()
+void SceneFileMenu::drawMenu(bool enabled)
 {
-    if (!::ImGui::BeginMainMenuBar())
-        return;
-
-    if (::ImGui::BeginMenu("File"))
+    if (::ImGui::BeginMenu("File", enabled))
     {
         if (::ImGui::MenuItem("New", "Ctrl+N"))
             requestPopup(Popup::New);
@@ -60,10 +48,10 @@ void SceneFileMenu::drawMenuBar()
             requestPopup(Popup::SaveAs);
         ::ImGui::EndMenu();
     }
+    if (!enabled)
+        ::ImGui::SetItemTooltip("Stop the game to open or save a scene.");
 
     ::ImGui::TextDisabled("%s", scenePath_.empty() ? "<unsaved scene>" : scenePath_.c_str());
-
-    ::ImGui::EndMainMenuBar();
 }
 
 void SceneFileMenu::handleShortcuts()
@@ -91,8 +79,12 @@ void SceneFileMenu::requestPopup(Popup kind, std::string error)
     popupError_ = std::move(error);
 }
 
-void SceneFileMenu::drawPopups()
+bool SceneFileMenu::drawPopups(bool enabled)
 {
+    sceneReplaced_ = false;
+    if (enabled)
+        handleShortcuts();
+
     // OpenPopup must be called from the same ID stack as BeginPopupModal, which is
     // not the case inside the menu bar: menus and shortcuts only request it.
     switch (requestedPopup_)
@@ -114,6 +106,7 @@ void SceneFileMenu::drawPopups()
     drawNewScenePopup();
     drawPathPopup(OPEN_POPUP, Popup::Open);
     drawPathPopup(SAVE_AS_POPUP, Popup::SaveAs);
+    return sceneReplaced_;
 }
 
 void SceneFileMenu::drawNewScenePopup()

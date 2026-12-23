@@ -10,8 +10,11 @@ class TextureManager;
 // SceneFileMenu — the "File" menu of the main menu bar: New / Open / Save /
 // Save As, their keyboard shortcuts, their popups, and the current scene file.
 //
-// draw() creates the main menu bar: call it inside the ImGui frame, BEFORE the
-// dockspace (the menu bar shrinks the work area the dockspace fills).
+// Per frame, inside the ImGui frame:
+//   BeginMainMenuBar();  drawMenu(enabled);  ...  EndMainMenuBar();
+//   drawPopups(enabled);
+// Disabled (`enabled` false) while the game is playing: saving would write the
+// running game, and a loaded scene would be overwritten by Stop.
 // ---------------------------------------------------------------------------
 class SceneFileMenu
 {
@@ -19,8 +22,13 @@ public:
     // `scenePath` is the file the scene was loaded from (target of "Save").
     SceneFileMenu(Scene &scene, ModelManager &models, TextureManager &textures, std::string scenePath);
 
-    // Returns true when the scene was replaced (New / Open) during this call.
-    bool draw();
+    // The "File" menu (greyed when !enabled) and the current scene file: call
+    // between BeginMainMenuBar and EndMainMenuBar.
+    void drawMenu(bool enabled);
+
+    // Handles the keyboard shortcuts (ignored when !enabled) and draws the
+    // popups. Returns true when the scene was replaced (New / Open) during this call.
+    bool drawPopups(bool enabled);
 
 private:
     enum class Popup
@@ -31,9 +39,7 @@ private:
         SaveAs, // path field
     };
 
-    void drawMenuBar();
     void handleShortcuts();
-    void drawPopups();
     void drawNewScenePopup();
     void drawPathPopup(const char *name, Popup kind);
 
@@ -60,5 +66,5 @@ private:
     Popup requestedPopup_ = Popup::None;
     std::string popupPath_;  // path field of the Open / Save As popups
     std::string popupError_; // shown in those popups after a failure
-    bool sceneReplaced_ = false; // during the current draw()
+    bool sceneReplaced_ = false; // during the current drawPopups()
 };

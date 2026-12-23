@@ -28,6 +28,11 @@ struct EngineContext
     /** The camera the scene is drawn from. Defaults to the scene's (game) camera; the editor points it at its own
      *  camera, so navigating the viewport never moves the game camera. Never null. */
     Camera *renderCamera;
-    /** Set by the editor: false when the game must not react to input (e.g. ImGui owns the mouse). */
-    bool gameInputEnabled = true;
+
+    enum class SimulationState
+    {
+        Editing,
+        // Paused,
+        Playing
+    } simulationState = SimulationState::Playing;
 };

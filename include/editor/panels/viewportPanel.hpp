@@ -12,7 +12,7 @@ struct Selection;
 // Per frame:
 //   applyRequestedSize();   // before the game renders into target()
 //   ... game renders into target() ...
-//   draw(camera, scene, selection);  // inside the ImGui frame
+//   draw(camera, scene, selection, editorOverlays);  // inside the ImGui frame
 // ---------------------------------------------------------------------------
 class ViewportPanel
 {
@@ -30,12 +30,13 @@ public:
     // render and its display.
     void applyRequestedSize();
 
-    // Shows the target's texture, rendered from `viewCamera`, with over it:
-    // the icons of the scene's lights and game camera (see SceneIcons), a
-    // translation gizmo on the selected object (which moves it), the frame rate
-    // in the top-left corner and a view cube in the top-right corner (which can
-    // move `viewCamera`). Records the window size and hover state.
-    void draw(Camera &viewCamera, Scene &scene, const Selection &selection);
+    // Shows the target's texture, rendered from `viewCamera`, with over it: a
+    // translation gizmo on the selected object (which moves it) and the frame
+    // rate in the top-left corner. With `editorOverlays` (the view is the
+    // editor's), also the icons of the scene's lights and game camera (see
+    // SceneIcons) and a view cube in the top-right corner (which can move
+    // `viewCamera`). Records the window size and hover state.
+    void draw(Camera &viewCamera, Scene &scene, const Selection &selection, bool editorOverlays);
 
     // True while the mouse is over the image, or while a click started on it is
     // held (e.g. during a camera drag that leaves the image).

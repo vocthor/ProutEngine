@@ -1,12 +1,9 @@
 #include "game/gameLayer.hpp"
 
-#include <string>
-
-#include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
 
+#include "core/engineContext.hpp"
 #include "core/timer.hpp"
-#include "core/window.hpp"
 #include "input/inputManager.hpp"
 #include "modelBuilder.hpp"
 #include "render/material.hpp"
@@ -37,15 +34,10 @@ void GameLayer::onAttach()
 
     // --- Input --------------------------------------------------------------
     cameraController_ = std::make_unique<CameraController>(scene.camera, ctx().inputManager);
-
-    GLFWwindow *window = ctx().window.handle();
-    escConn_ = ctx().inputManager.key(GLFW_KEY_ESCAPE).pressed.connect([window]
-                                                                       { ::glfwSetWindowShouldClose(window, true); });
 }
 
 void GameLayer::onDetach()
 {
-    escConn_.disconnect();
     cameraController_.reset();
     ctx().scene.clear();
 }
@@ -55,7 +47,7 @@ void GameLayer::onUpdate()
 {
     Scene &scene = ctx().scene;
 
-    if (ctx().gameInputEnabled)
+    if (ctx().simulationState == EngineContext::SimulationState::Playing)
         cameraController_->update(ctx().timer.deltaTime());
     else
         cameraController_->release();

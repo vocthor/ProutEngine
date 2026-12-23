@@ -24,5 +24,4 @@ public:
 private:
     std::unique_ptr<ShaderProgram> shaderProgram_;
     std::unique_ptr<CameraController> cameraController_;
-    Connection escConn_;
 };

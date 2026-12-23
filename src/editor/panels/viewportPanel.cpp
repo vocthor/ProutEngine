@@ -48,7 +48,7 @@ void ViewportPanel::applyRequestedSize()
     target_.resize(requestedWidth_, requestedHeight_);
 }
 
-void ViewportPanel::draw(Camera &viewCamera, Scene &scene, const Selection &selection)
+void ViewportPanel::draw(Camera &viewCamera, Scene &scene, const Selection &selection, bool editorOverlays)
 {
     ::ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
     ::ImGui::Begin(WINDOW_NAME, nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
@@ -64,13 +64,17 @@ void ViewportPanel::draw(Camera &viewCamera, Scene &scene, const Selection &sele
     const ImVec2 imageMin = ::ImGui::GetItemRectMin();
     const ImVec2 imageMax = ::ImGui::GetItemRectMax();
 
-    // Overlays, each drawn over the previous ones.
-    SceneIcons::draw(scene, selection, viewCamera, imageMin, imageMax);
+    // Overlays, each drawn over the previous ones. Without the editor ones, the
+    // view is the game's: it shows what the player sees, and the view cube
+    // would move the game camera.
+    if (editorOverlays)
+        SceneIcons::draw(scene, selection, viewCamera, imageMin, imageMax);
     const bool transformGizmoOwnsMouse = TransformGizmo::draw(scene, selection, viewCamera, imageMin, imageMax);
     drawFrameRate(imageMin);
 
     // Before the button below: the cube only takes a click while no item is active.
-    const ViewGizmo::Interaction viewGizmo = ViewGizmo::draw(viewCamera, imageMin, imageMax);
+    const ViewGizmo::Interaction viewGizmo =
+        editorOverlays ? ViewGizmo::draw(viewCamera, imageMin, imageMax) : ViewGizmo::Interaction{};
 
     // Invisible button over the image: it owns the clicks made on the viewport
     // (the title bar stays free for moving the window), and stays active while
