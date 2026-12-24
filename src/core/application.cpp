@@ -1,11 +1,18 @@
 #include "core/application.hpp"
 
+#include <algorithm>
+
 #include <glad/glad.h>
 
 namespace
 {
     constexpr unsigned int WINDOW_WIDTH = 1920;
     constexpr unsigned int WINDOW_HEIGHT = 1080;
+
+    constexpr float FIXED_DT = 1.0f / 60.0f;
+    // A longer frame is simulated as if it lasted MAX_FRAME_DT: after a hitch (breakpoint,
+    // loading), the game slows down instead of chaining steps to catch up (spiral of death).
+    constexpr float MAX_FRAME_DT = 0.25f;
 }
 
 // ---------------------------------------------------------------------------
@@ -52,6 +59,17 @@ void Application::run()
     {
         timer_.update();
         inputManager_.update();
+
+        if (ctx_.simulationState == EngineContext::SimulationState::Playing)
+            accumulator_ += std::min(timer_.deltaTime(), MAX_FRAME_DT);
+        else
+            accumulator_ = 0.0f;
+        while (accumulator_ >= FIXED_DT)
+        {
+            for (auto &layer : layers_)
+                layer->onFixedUpdate(FIXED_DT);
+            accumulator_ -= FIXED_DT;
+        }
 
         for (auto &layer : layers_)
             layer->onUpdate();

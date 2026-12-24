@@ -29,6 +29,7 @@ public:
     virtual void onAttach() {}
     virtual void onDetach() {}
     virtual void onUpdate() = 0;
+    virtual void onFixedUpdate(float fixedDt) {}
     virtual void onRender() = 0;
 
 protected:

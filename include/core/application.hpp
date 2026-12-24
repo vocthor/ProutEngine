@@ -55,4 +55,6 @@ private:
 
     // Destroyed first: layers may still reference the services above.
     std::vector<std::unique_ptr<Layer>> layers_;
+
+    float accumulator_ = 0.0f;
 };
