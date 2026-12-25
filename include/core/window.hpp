@@ -22,6 +22,7 @@ public:
     GLFWwindow *handle() const { return window_; }
     unsigned int width() const { return width_; }
     unsigned int height() const { return height_; }
+    void requestClose();
 
     static void pollEvents();
 

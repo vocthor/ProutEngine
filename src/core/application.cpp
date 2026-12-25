@@ -4,6 +4,8 @@
 
 #include <glad/glad.h>
 
+#include "core/event.hpp"
+
 namespace
 {
     constexpr unsigned int WINDOW_WIDTH = 1920;
@@ -58,7 +60,17 @@ void Application::run()
     while (!window_.shouldClose())
     {
         timer_.update();
-        inputManager_.update();
+
+        inputManager_.dispatchEvents(
+            [this](const Event &event)
+            {
+                // looping layers in correct order
+                for (auto it = layers_.rbegin(); it != layers_.rend(); ++it)
+                    // onEvents returning true means event consumed
+                    if ((*it)->onEvent(event))
+                        return true;
+                return false;
+            });
 
         if (ctx_.simulationState == EngineContext::SimulationState::Playing)
             accumulator_ += std::min(timer_.deltaTime(), MAX_FRAME_DT);
@@ -77,6 +89,7 @@ void Application::run()
         for (auto &layer : layers_)
             layer->onRender();
 
+        inputManager_.gameInputState().endFrame();
         window_.swapBuffers();
         Window::pollEvents();
     }

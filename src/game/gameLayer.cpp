@@ -4,6 +4,7 @@
 
 #include "core/engineContext.hpp"
 #include "core/timer.hpp"
+#include "core/window.hpp"
 #include "input/inputManager.hpp"
 #include "modelBuilder.hpp"
 #include "render/material.hpp"
@@ -33,7 +34,7 @@ void GameLayer::onAttach()
     Log::info("Default shader program created.");
 
     // --- Input --------------------------------------------------------------
-    cameraController_ = std::make_unique<CameraController>(scene.camera, ctx().inputManager);
+    cameraController_ = std::make_unique<CameraController>(scene.camera, ctx().inputManager.gameInputState(), ctx().inputManager);
 }
 
 void GameLayer::onDetach()
@@ -74,4 +75,18 @@ void GameLayer::onRender()
     for (const Entity &entity : scene.getEntities())
         ctx().renderer.submit(entity, *shaderProgram_);
     ctx().renderer.endFrame();
+}
+
+bool GameLayer::onEvent(const Event &event)
+{
+    if (event.getType() != EventType::KEY_PRESS)
+        return false;
+
+    if (static_cast<const KeyPressEvent &>(event).key == Key::ESCAPE)
+    {
+        ctx().window.requestClose();
+        return true;
+    }
+
+    return false;
 }

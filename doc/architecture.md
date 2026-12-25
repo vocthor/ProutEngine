@@ -51,7 +51,8 @@ class Application
 
 - Créer la fenêtre GLFW (via `Window`)
 - Initialiser GLAD
-- Orchestrer la boucle `while (!shouldClose)` : input → update → render
+- Orchestrer la boucle `while (!shouldClose)` : événements → pas fixe → update → render
+- Distribuer les événements d'input aux layers, de la dernière pushée à la première (voir 2.1)
 - Propager les événements (resize, close) aux sous-systèmes
 
 ### 1.2 `Window`
@@ -95,32 +96,85 @@ struct Timer
 
 ## 2. Module Input
 
-### 2.1 `InputManager`
+### 2.1 Pipeline
 
-Centralise la gestion des entrées clavier et souris.
+Chaque événement traverse les layers avant d'atteindre l'état lu par le jeu. Une layer peut le consommer : ni les layers du dessous ni le jeu ne le voient alors.
+
+```
+callbacks GLFW ─► InputManager (file d'événements)
+                        │  début de frame : dispatchEvents
+                        ▼
+                  EditorLayer::onEvent ──► InputState de l'éditeur (voit tout)
+                        │  non consommé
+                        ▼
+                  GameLayer::onEvent
+                        │  non consommé
+                        ▼
+                  InputState du jeu (InputManager::gameInputState())
+```
+
+Les événements arrivent pendant `pollEvents`, en fin de frame. Ils sont distribués au début de la frame suivante, avec le survol du viewport calculé au dernier rendu. Dans `ProutGame`, il n'y a pas d'`EditorLayer` : tout arrive au jeu.
+
+**Filtre de l'éditeur** (`EditorLayer::onEvent`) :
+
+| Événement                 | En Editing | En Play                                                   |
+| ------------------------- | ---------- | --------------------------------------------------------- |
+| Relâchement               | Passe      | Passe                                                     |
+| Échap                     | Consommé   | Consommé, et fait Stop (sauf pendant une saisie de texte) |
+| Appui, molette, mouvement | Consommé   | Passe si le viewport est survolé, sans saisie de texte    |
+
+**Choix** :
+
+- **Le jeu lit un état construit après le filtre**, jamais GLFW directement. Avec `glfwGetKey`, il verrait aussi l'input consommé par l'éditeur.
+- **Les relâchements passent toujours**, sinon une touche relâchée hors du viewport resterait tenue pour le jeu. Play et Stop appellent en plus `releaseAll()`.
+- **Pas de flag `gameInputEnabled`** : chaque système de jeu devrait penser à le tester.
+- **`onEvent` renvoie un `bool`** (consommé ou non) et reçoit un `const Event &` : une layer lit l'événement, elle ne le modifie pas et ne le garde pas.
+- **La file ne contient que de l'input.** Si une autre source doit envoyer des événements aux layers (fenêtre, par exemple), extraire la file dans une classe possédée par `Application`.
+
+### 2.2 `Event`
+
+Classe de base des événements : `KeyPressEvent`, `KeyReleaseEvent`, `KeyRepeatEvent`, `MouseMoveEvent`, `MouseButtonPressEvent`, `MouseButtonReleaseEvent`, `MouseScrollEvent`. `getType()` donne le type, puis un `static_cast` donne accès aux données.
+
+`MouseMoveEvent` porte le déplacement en plus de la position. Il est calculé avant le filtre : le jeu ne voit donc pas de saut quand la souris revient dans le viewport.
+
+### 2.3 `InputManager`
+
+Unique pour le moteur. Seul propriétaire des callbacks clavier et souris de GLFW et du user pointer de la fenêtre. ImGui installe ses callbacks par-dessus, et appelle ceux-ci avant les siens.
 
 ```
 class InputManager
-├── processEvents(Window&)
-├── isKeyPressed(Key) → bool
-├── isKeyJustPressed(Key) → bool
-├── isMouseButtonPressed(MouseButton) → bool
-├── getMousePosition() → glm::vec2
-├── getMouseDelta() → glm::vec2
-├── setCursorMode(CursorMode)
+├── InputManager(GLFWwindow*)
+├── dispatchEvents(handler)          # handler(event) → true si consommé
+├── gameInputState() → InputState&
+├── setCursorMode(int)
 │
-├── std::array<bool, KEY_COUNT> currentKeys_
-├── std::array<bool, KEY_COUNT> previousKeys_
-├── glm::vec2 mousePos_
-├── glm::vec2 mouseDelta_
-└── bool firstMouse_
+├── std::vector<std::unique_ptr<Event>> events_
+├── InputState gameInputState_       # ce qui n'a pas été consommé
+├── glm::dvec2 prevMousePos_
+└── bool firstCursorEvent_
 ```
 
-**Détail** : Remplace les appels `glfwGetKey` dispersés dans `Camera` et `main()`. Permet d'ajouter facilement du key-binding, des actions mappées, etc.
+### 2.4 `InputState`
 
-### 2.2 `enum class Key` / `enum class MouseButton`
+État du clavier et de la souris, vu par un lecteur donné. Ne dépend ni de GLFW ni d'ImGui.
 
-Abstraction au-dessus des constantes GLFW pour découpler le moteur de la bibliothèque de fenêtrage.
+```
+class InputState
+├── apply(const Event&)
+├── endFrame()                       # oublie ce qui ne dure qu'une frame
+├── releaseAll()                     # relâche aussi les touches et boutons tenus
+│
+├── isKeyHeld(KeyCode), wasKeyPressed(KeyCode), wasKeyReleased(KeyCode)
+├── isMouseHeld(MouseCode), wasMousePressed(MouseCode), wasMouseReleased(MouseCode)
+└── mousePos(), mouseDelta(), scroll()
+```
+
+- `is…Held` : état continu, pour un mouvement. `was…Pressed` et `was…Released` : vrais pendant une seule frame, pour une action ponctuelle. La répétition clavier (`KeyRepeatEvent`) est ignorée.
+- `was…Pressed` et `was…Released` se lisent dans `onUpdate` : `onFixedUpdate` peut tourner zéro ou plusieurs fois par frame, donc rater l'appui ou le voir deux fois.
+
+### 2.5 `Key` / `Mouse`
+
+Codes des touches et des boutons (`Key::W`, `Mouse::MOUSE_LEFT`), avec les valeurs de GLFW, pour que le reste du moteur n'en dépende pas. `KeyCode` et `MouseCode` sont le même type (`uint16_t`) : le compilateur ne signale pas un bouton passé à la place d'une touche, d'où les noms de méthodes distincts dans `InputState`.
 
 ---
 
@@ -363,18 +417,20 @@ class Camera
 
 ```
 class CameraController
-├── CameraController(Camera& camera, InputManager& input)
+├── CameraController(Camera& camera, const InputState& inputState, InputManager& input)
 ├── update(float deltaTime)
+├── release()                    # rend le curseur quand la caméra perd l'input
 ├── setSpeed(float)
 ├── setSensitivity(float)
 │
 ├── Camera& camera_
-├── InputManager& input_
+├── const InputState& inputState_ # celui du jeu ou celui de l'éditeur
+├── InputManager& input_         # mode du curseur
 ├── float speed_
 └── float sensitivity_
 ```
 
-Séparer les contrôles de la caméra elle-même permet d'avoir des modes différents : FPS, orbit, cinématique, etc.
+Séparer les contrôles de la caméra elle-même permet d'avoir des modes différents : FPS, orbit, cinématique, etc. La caméra du jeu et celle de l'éditeur utilisent la même classe, chacune avec son `InputState`.
 
 ### 4.3 Lumières
 
@@ -536,7 +592,7 @@ Remplace les `std::cout` dispersés. Peut écrire vers la console et/ou un fichi
 Application
   ├── Window
   ├── Timer
-  ├── InputManager
+  ├── InputManager → InputState, Event
   ├── Engine
   │     ├── Renderer
   │     │     ├── ShaderProgram
@@ -551,7 +607,7 @@ Application
   │           ├── Cache<Texture>
   │           ├── Cache<ShaderProgram>
   │           └── Cache<Model>
-  └── CameraController (← Camera + InputManager)
+  └── CameraController (← Camera + InputState + InputManager)
 ```
 
 **Règle de dépendance** : Les flèches vont vers le bas. Aucun module bas-niveau ne connaît les modules haut-niveau. `Mesh` ne connaît pas `Camera`. `Texture` ne connaît pas `ShaderProgram`. `Camera` ne connaît pas `ShaderProgram`.
@@ -569,10 +625,14 @@ ProutEngine/
 ├── include/
 │   ├── core/
 │   │   ├── application.hpp
+│   │   ├── event.hpp
+│   │   ├── events/              ← keyEvents.hpp, mouseEvents.hpp
+│   │   ├── layer.hpp
 │   │   ├── window.hpp
 │   │   └── timer.hpp
 │   ├── input/
-│   │   └── inputManager.hpp
+│   │   ├── inputManager.hpp
+│   │   └── inputState.hpp
 │   ├── rendering/
 │   │   ├── shader.hpp
 │   │   ├── shaderProgram.hpp

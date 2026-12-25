@@ -5,8 +5,8 @@
 #include <glm/gtx/rotate_vector.hpp>
 #include <glm/gtx/vector_angle.hpp>
 
-CameraController::CameraController(Camera &camera, InputManager &input)
-    : camera_{camera}, input_{input}
+CameraController::CameraController(Camera &camera, const InputState &inputState, InputManager &input)
+    : camera_{camera}, inputState_{inputState}, input_{input}
 {
 }
 
@@ -27,30 +27,30 @@ void CameraController::release()
 
 void CameraController::processKeyboard(float deltaTime)
 {
-    float speed = input_.isHeld(GLFW_KEY_LEFT_SHIFT) ? sprintSpeed_ : baseSpeed_;
+    float speed = inputState_.isKeyHeld(Key::LEFT_SHIFT) ? sprintSpeed_ : baseSpeed_;
     float velocity = speed * deltaTime;
 
-    if (input_.isHeld(GLFW_KEY_W))
+    if (inputState_.isKeyHeld(Key::W))
         camera_.position += velocity * camera_.direction;
-    if (input_.isHeld(GLFW_KEY_S))
+    if (inputState_.isKeyHeld(Key::S))
         camera_.position -= velocity * camera_.direction;
-    if (input_.isHeld(GLFW_KEY_A))
+    if (inputState_.isKeyHeld(Key::A))
         camera_.position -= velocity * glm::normalize(glm::cross(camera_.direction, camera_.up));
-    if (input_.isHeld(GLFW_KEY_D))
+    if (inputState_.isKeyHeld(Key::D))
         camera_.position += velocity * glm::normalize(glm::cross(camera_.direction, camera_.up));
-    if (input_.isHeld(GLFW_KEY_SPACE))
+    if (inputState_.isKeyHeld(Key::SPACE))
         camera_.position += velocity * camera_.up;
-    if (input_.isHeld(GLFW_KEY_LEFT_CONTROL))
+    if (inputState_.isKeyHeld(Key::LEFT_CONTROL))
         camera_.position -= velocity * camera_.up;
 }
 
 void CameraController::processMouseLook()
 {
-    if (input_.isMouseHeld(GLFW_MOUSE_BUTTON_LEFT))
+    if (inputState_.isMouseHeld(Mouse::MOUSE_LEFT))
     {
         input_.setCursorMode(GLFW_CURSOR_HIDDEN);
 
-        glm::vec2 delta = input_.mouseDelta();
+        glm::vec2 delta = inputState_.mouseDelta();
 
         // Skip if we just started looking (avoids initial jump)
         if (!looking_)

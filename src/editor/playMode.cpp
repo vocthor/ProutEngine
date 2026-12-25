@@ -5,6 +5,7 @@
 
 #include <imgui.h>
 
+#include "input/inputManager.hpp"
 #include "utils/log.hpp"
 
 namespace
@@ -94,6 +95,7 @@ void PlayModeController::play()
         return;
     snapshot_ = ctx_.scene;
     ctx_.simulationState = State::Playing;
+    ctx_.inputManager.gameInputState().releaseAll();
     Log::info("Play");
 }
 
@@ -119,5 +121,6 @@ void PlayModeController::stop()
         ctx_.scene = std::move(*snapshot_);
     snapshot_.reset();
     ctx_.simulationState = State::Editing;
+    ctx_.inputManager.gameInputState().releaseAll();
     Log::info("Stop: scene restored");
 }

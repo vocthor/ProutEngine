@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <queue>
 #include <vector>
 
 // glad must be included before any other OpenGL header (GLFW, ...)
@@ -16,6 +17,8 @@
 #include "render/renderer.hpp"
 #include "render/textureManager.hpp"
 #include "scene/scene.hpp"
+
+struct Event;
 
 // ---------------------------------------------------------------------------
 // Application — top-level owner of the engine lifecycle.

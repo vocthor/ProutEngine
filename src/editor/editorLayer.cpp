@@ -8,8 +8,10 @@
 #include <imgui_internal.h> // DockBuilder API
 
 #include "core/engineContext.hpp"
+#include "core/events/keyEvents.hpp"
 #include "core/timer.hpp"
 #include "core/window.hpp"
+#include "input/inputManager.hpp"
 #include "render/renderTarget.hpp"
 #include "scene/scene.hpp"
 #include "scene/sceneSerializer.hpp" // DEFAULT_SCENE_PATH
@@ -46,7 +48,7 @@ void EditorLayer::onAttach()
     screenTarget_ = ctx().renderTarget;
     ctx().renderTarget = &viewportPanel_.target();
     editorCamera_ = ctx().scene.camera;
-    editorCameraController_ = std::make_unique<CameraController>(editorCamera_, ctx().inputManager);
+    editorCameraController_ = std::make_unique<CameraController>(editorCamera_, editorInput_, ctx().inputManager);
     ctx().renderCamera = &editorCamera_;
     ctx().simulationState = EngineContext::SimulationState::Editing;
     playMode_ = std::make_unique<PlayModeController>(ctx());
@@ -110,10 +112,35 @@ void EditorLayer::onRender()
     hierarchyPanel_.draw(ctx().scene, ctx().modelManager, selection_, viewCamera); // spawns in front of it
     inspectorPanel_.draw(ctx().scene, ctx().modelManager, selection_, editorCamera_);
 
-    // The editor camera only gets input while the mouse is over the viewport.
+    // The cameras only get input while the mouse is over the viewport: the editor's
+    // in onUpdate, the game's through onEvent.
     viewportInputEnabled_ = viewportPanel_.isHovered() && !::ImGui::GetIO().WantTextInput;
 
     imgui_->endFrame();
+    editorInput_.endFrame();
+}
+
+// ---------------------------------------------------------------------------
+bool EditorLayer::onEvent(const Event &event)
+{
+    editorInput_.apply(event);
+
+    // Releases always reach the game, or a key could stay held forever.
+    const EventType type = event.getType();
+    if (type == EventType::KEY_RELEASE || type == EventType::MOUSE_BTN_RELEASE)
+        return false;
+
+    if (playMode_->isEditing())
+        return true;
+
+    if (type == EventType::KEY_PRESS && static_cast<const KeyPressEvent &>(event).key == Key::ESCAPE)
+    {
+        if (!::ImGui::GetIO().WantTextInput) // otherwise Escape cancels the text edit
+            playMode_->stop();
+        return true;
+    }
+
+    return !viewportInputEnabled_;
 }
 
 // ---------------------------------------------------------------------------

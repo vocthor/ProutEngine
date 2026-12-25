@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/engineContext.hpp"
+#include "core/event.hpp"
 
 // ---------------------------------------------------------------------------
 // Layer — one self-contained piece of behaviour (game logic, editor, ...).
@@ -29,8 +30,9 @@ public:
     virtual void onAttach() {}
     virtual void onDetach() {}
     virtual void onUpdate() = 0;
-    virtual void onFixedUpdate(float fixedDt) {}
+    virtual void onFixedUpdate(float /*fixedDt*/) {}
     virtual void onRender() = 0;
+    virtual bool onEvent(const Event & /*event*/) { return false; }
 
 protected:
     EngineContext &ctx() { return *ctx_; }

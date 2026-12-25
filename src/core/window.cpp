@@ -54,6 +54,11 @@ void Window::swapBuffers()
     ::glfwSwapBuffers(window_);
 }
 
+void Window::requestClose()
+{
+    ::glfwSetWindowShouldClose(window_, GLFW_TRUE);
+}
+
 void Window::pollEvents()
 {
     ::glfwPollEvents();

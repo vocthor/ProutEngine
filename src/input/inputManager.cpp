@@ -1,57 +1,25 @@
 #include "input/inputManager.hpp"
 
-#include <imgui.h>
-#include <imgui_impl_glfw.h>
-
-namespace
-{
-    // The game build has no ImGui context: only forward events when one exists.
-    bool imguiActive()
-    {
-        return ::ImGui::GetCurrentContext() != nullptr;
-    }
-}
+#include "core/event.hpp"
+#include <utility>
 
 InputManager::InputManager(GLFWwindow *window)
     : window_{window}
 {
     ::glfwSetWindowUserPointer(window_, this);
     ::glfwSetKeyCallback(window_, keyCallback);
-    ::glfwSetMouseButtonCallback(window_, mouseCallback);
-    ::glfwSetCursorPosCallback(window_, cursorCallback);
+    ::glfwSetMouseButtonCallback(window_, mouseButtonCallback);
+    ::glfwSetCursorPosCallback(window_, cursorPosCallback);
     ::glfwSetScrollCallback(window_, scrollCallback);
-    ::glfwSetCharCallback(window_, charCallback);
 }
 
 InputManager::~InputManager()
 {
+    ::glfwSetWindowUserPointer(window_, nullptr);
     ::glfwSetKeyCallback(window_, nullptr);
     ::glfwSetMouseButtonCallback(window_, nullptr);
     ::glfwSetCursorPosCallback(window_, nullptr);
     ::glfwSetScrollCallback(window_, nullptr);
-    ::glfwSetCharCallback(window_, nullptr);
-    ::glfwSetWindowUserPointer(window_, nullptr);
-}
-
-void InputManager::update()
-{
-    // Transfer delta accumulated by cursorCallback since last frame, then reset
-    mouseDelta_ = accumulatedDelta_;
-    accumulatedDelta_ = {0.f, 0.f};
-}
-
-bool InputManager::isHeld(int key) const
-{
-    if (key < 0 || key > GLFW_KEY_LAST)
-        return false;
-    return ::glfwGetKey(window_, key) == GLFW_PRESS;
-}
-
-bool InputManager::isMouseHeld(int button) const
-{
-    if (button < 0 || button > GLFW_MOUSE_BUTTON_LAST)
-        return false;
-    return ::glfwGetMouseButton(window_, button) == GLFW_PRESS;
 }
 
 void InputManager::setCursorMode(int mode)
@@ -59,75 +27,75 @@ void InputManager::setCursorMode(int mode)
     ::glfwSetInputMode(window_, GLFW_CURSOR, mode);
 }
 
-KeySignals &InputManager::key(int glfwKey)
+void InputManager::dispatchEvents(const std::function<bool(const Event &)> &handler)
 {
-    if (glfwKey < 0 || glfwKey > GLFW_KEY_LAST)
-        throw std::out_of_range("InputManager::key: invalid GLFW key");
-    return keySignals_[glfwKey];
+    const auto events = std::exchange(events_, {});
+    for (const auto &event : events)
+        if (!handler(*event))
+            gameInputState_.apply(*event);
 }
 
-MouseSignals &InputManager::mouseButton(int glfwButton)
+void InputManager::keyCallback(GLFWwindow *w, int key, int /*scancode*/, int action, int mods)
 {
-    if (glfwButton < 0 || glfwButton > GLFW_MOUSE_BUTTON_LAST)
-        throw std::out_of_range("InputManager::mouseButton: invalid GLFW button");
-    return mouseSignals_[glfwButton];
-}
-
-void InputManager::keyCallback(GLFWwindow *w, int key, int scancode, int action, int mods)
-{
-    if (imguiActive())
-        ::ImGui_ImplGlfw_KeyCallback(w, key, scancode, action, mods);
-
-    auto *self = static_cast<InputManager *>(::glfwGetWindowUserPointer(w));
     if (key < 0 || key > GLFW_KEY_LAST)
         return;
-    if (action == GLFW_PRESS)
-        self->keySignals_[key].pressed.emit();
-    if (action == GLFW_RELEASE)
-        self->keySignals_[key].released.emit();
-    // GLFW_REPEAT ignored: use isHeld() for continuous input
-}
-
-void InputManager::mouseCallback(GLFWwindow *w, int button, int action, int mods)
-{
-    if (imguiActive())
-        ::ImGui_ImplGlfw_MouseButtonCallback(w, button, action, mods);
 
     auto *self = static_cast<InputManager *>(::glfwGetWindowUserPointer(w));
+
+    KeyCode k = static_cast<KeyCode>(key);
+    bool ctrl = (mods & GLFW_MOD_CONTROL) != 0;
+    bool shift = (mods & GLFW_MOD_SHIFT) != 0;
+    bool alt = (mods & GLFW_MOD_ALT) != 0;
+    bool super = (mods & GLFW_MOD_SUPER) != 0;
+
+    switch (action)
+    {
+    case GLFW_PRESS:
+        self->events_.push_back(std::make_unique<KeyPressEvent>(k, ctrl, shift, alt, super));
+        return;
+    case GLFW_RELEASE:
+        self->events_.push_back(std::make_unique<KeyReleaseEvent>(k, ctrl, shift, alt, super));
+        return;
+    case GLFW_REPEAT:
+        self->events_.push_back(std::make_unique<KeyRepeatEvent>(k, ctrl, shift, alt, super));
+        return;
+    }
+}
+
+void InputManager::mouseButtonCallback(GLFWwindow *w, int button, int action, int /*mods*/)
+{
     if (button < 0 || button > GLFW_MOUSE_BUTTON_LAST)
         return;
-    if (action == GLFW_PRESS)
-        self->mouseSignals_[button].pressed.emit();
-    if (action == GLFW_RELEASE)
-        self->mouseSignals_[button].released.emit();
-}
-
-void InputManager::cursorCallback(GLFWwindow *w, double x, double y)
-{
-    if (imguiActive())
-        ::ImGui_ImplGlfw_CursorPosCallback(w, x, y);
 
     auto *self = static_cast<InputManager *>(::glfwGetWindowUserPointer(w));
-    glm::vec2 newPos = {static_cast<float>(x), static_cast<float>(y)};
-    self->mousePos_ = newPos;
-    if (!self->firstCursorEvent_)
+
+    MouseCode b = static_cast<MouseCode>(button);
+
+    switch (action)
     {
-        glm::vec2 delta = newPos - self->prevMousePos_;
-        self->accumulatedDelta_ += delta;
-        self->onMouseMoved.emit(delta);
+    case GLFW_PRESS:
+        self->events_.push_back(std::make_unique<MouseButtonPressEvent>(b));
+        return;
+    case GLFW_RELEASE:
+        self->events_.push_back(std::make_unique<MouseButtonReleaseEvent>(b));
+        return;
     }
+}
+
+void InputManager::cursorPosCallback(GLFWwindow *w, double x, double y)
+{
+    auto *self = static_cast<InputManager *>(::glfwGetWindowUserPointer(w));
+
+    glm::dvec2 newPos = {x, y};
+    const glm::dvec2 delta = self->firstCursorEvent_ ? glm::dvec2{0.0} : newPos - self->prevMousePos_;
     self->prevMousePos_ = newPos;
     self->firstCursorEvent_ = false;
+
+    self->events_.push_back(std::make_unique<MouseMoveEvent>(newPos.x, newPos.y, delta.x, delta.y));
 }
 
 void InputManager::scrollCallback(GLFWwindow *w, double xoffset, double yoffset)
 {
-    if (imguiActive())
-        ::ImGui_ImplGlfw_ScrollCallback(w, xoffset, yoffset);
-}
-
-void InputManager::charCallback(GLFWwindow *w, unsigned int c)
-{
-    if (imguiActive())
-        ::ImGui_ImplGlfw_CharCallback(w, c);
+    auto *self = static_cast<InputManager *>(::glfwGetWindowUserPointer(w));
+    self->events_.push_back(std::make_unique<MouseScrollEvent>(xoffset, yoffset));
 }

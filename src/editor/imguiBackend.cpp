@@ -14,7 +14,7 @@ ImGuiBackend::ImGuiBackend(GLFWwindow *window)
     // Windows are moved by their title bar only, so dragging inside never moves them
     ::ImGui::GetIO().ConfigWindowsMoveFromTitleBarOnly = true;
     ::ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-    ::ImGui_ImplGlfw_InitForOpenGL(window, false);
+    ::ImGui_ImplGlfw_InitForOpenGL(window, true);
     ::ImGui_ImplOpenGL3_Init("#version 330");
 }
 

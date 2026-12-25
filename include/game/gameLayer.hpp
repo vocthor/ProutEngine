@@ -3,7 +3,6 @@
 #include <memory>
 
 #include "core/layer.hpp"
-#include "input/signal.hpp"
 #include "model.hpp"
 #include "render/shaderProgram.hpp"
 #include "scene/cameraController.hpp"
@@ -20,6 +19,7 @@ public:
     void onDetach() override;
     void onUpdate() override;
     void onRender() override;
+    bool onEvent(const Event &event) override;
 
 private:
     std::unique_ptr<ShaderProgram> shaderProgram_;

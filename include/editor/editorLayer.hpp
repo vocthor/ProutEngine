@@ -10,6 +10,7 @@
 #include "editor/playMode.hpp"
 #include "editor/sceneFileMenu.hpp"
 #include "editor/selection.hpp"
+#include "input/inputState.hpp"
 #include "scene/cameraController.hpp"
 
 class RenderTarget;
@@ -24,6 +25,8 @@ class RenderTarget;
 // The game starts stopped (Editing): the viewport shows the editor camera.
 // While it plays (Play / Pause in the menu bar), the viewport shows the game
 // camera, and scene files cannot be opened or saved.
+//
+// It filters the input before the game: see onEvent.
 // Must be pushed after the GameLayer.
 // ---------------------------------------------------------------------------
 class EditorLayer final : public Layer
@@ -33,6 +36,10 @@ public:
     void onDetach() override;
     void onUpdate() override;
     void onRender() override;
+    // Keeps from the game the input meant for the editor: all of it while editing;
+    // while playing, what happens outside the viewport or during a text edit.
+    // Escape stops the game.
+    bool onEvent(const Event &event) override;
 
 private:
     void setupDockSpace();
@@ -48,7 +55,8 @@ private:
 
     RenderTarget *screenTarget_ = nullptr; // target to restore on detach
     Camera editorCamera_;
-    std::unique_ptr<CameraController> editorCameraController_;
+    InputState editorInput_; // everything the user does, including what the game does not get
+    std::unique_ptr<CameraController> editorCameraController_; // reads editorInput_
     bool viewportInputEnabled_ = false;
     bool dockLayoutChecked_ = false;
 };
