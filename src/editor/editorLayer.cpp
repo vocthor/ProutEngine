@@ -11,6 +11,7 @@
 #include "core/events/keyEvents.hpp"
 #include "core/timer.hpp"
 #include "core/window.hpp"
+#include "editor/sceneLines.hpp"
 #include "input/inputManager.hpp"
 #include "render/renderTarget.hpp"
 #include "scene/scene.hpp"
@@ -44,6 +45,8 @@ void EditorLayer::onAttach()
     fileMenu_ = std::make_unique<SceneFileMenu>(ctx().scene, ctx().modelManager, ctx().textureManager,
                                                 DEFAULT_SCENE_PATH);
 
+    lineRenderer_ = std::make_unique<LineRenderer>();
+
     // The game now draws into the viewport instead of the screen.
     screenTarget_ = ctx().renderTarget;
     ctx().renderTarget = &viewportPanel_.target();
@@ -64,6 +67,7 @@ void EditorLayer::onDetach()
     ctx().renderCamera = &ctx().scene.camera;
     ctx().renderTarget = screenTarget_;
     editorCameraController_.reset();
+    lineRenderer_.reset();
     fileMenu_.reset();
     imgui_.reset();
 }
@@ -86,7 +90,11 @@ void EditorLayer::onUpdate()
 
 void EditorLayer::onRender()
 {
-    // Game has already been rendered into the viewport: draw the UI on the screen.
+    // The game has already been rendered into the viewport: add the editor's lines
+    // to it, then draw the UI on the screen.
+    if (playMode_->isEditing())
+        drawSceneLines();
+
     screenTarget_->bind();
     ::glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
     ::glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
@@ -141,6 +149,17 @@ bool EditorLayer::onEvent(const Event &event)
     }
 
     return !viewportInputEnabled_;
+}
+
+// ---------------------------------------------------------------------------
+void EditorLayer::drawSceneLines()
+{
+    RenderTarget &target = *ctx().renderTarget;
+    const float aspect = static_cast<float>(target.width()) / static_cast<float>(target.height());
+
+    target.bind();
+    SceneLines::add(*lineRenderer_, ctx().scene, selection_, *ctx().renderCamera, aspect);
+    lineRenderer_->flush();
 }
 
 // ---------------------------------------------------------------------------

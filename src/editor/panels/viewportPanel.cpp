@@ -68,7 +68,7 @@ void ViewportPanel::draw(Camera &viewCamera, Scene &scene, const Selection &sele
     // view is the game's: it shows what the player sees, and the view cube
     // would move the game camera.
     if (editorOverlays)
-        SceneIcons::draw(scene, selection, viewCamera, imageMin, imageMax);
+        SceneIcons::draw(scene, viewCamera, imageMin, imageMax);
     const bool transformGizmoOwnsMouse = TransformGizmo::draw(scene, selection, viewCamera, imageMin, imageMax);
     drawFrameRate(imageMin);
 

@@ -11,6 +11,7 @@
 #include "editor/sceneFileMenu.hpp"
 #include "editor/selection.hpp"
 #include "input/inputState.hpp"
+#include "render/lineRenderer.hpp"
 #include "scene/cameraController.hpp"
 
 class RenderTarget;
@@ -42,12 +43,14 @@ public:
     bool onEvent(const Event &event) override;
 
 private:
+    void drawSceneLines(); // into the viewport, over the game's image
     void setupDockSpace();
 
     std::unique_ptr<ImGuiBackend> imgui_;
     // Both need the engine context: created in onAttach.
     std::unique_ptr<SceneFileMenu> fileMenu_;
     std::unique_ptr<PlayModeController> playMode_;
+    std::unique_ptr<LineRenderer> lineRenderer_; // grid and frustum; created in onAttach too
     ViewportPanel viewportPanel_;
     HierarchyPanel hierarchyPanel_;
     InspectorPanel inspectorPanel_;

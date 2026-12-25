@@ -186,22 +186,24 @@ Toutes ces classes utilisent `AutoRelease<GLuint>` systématiquement.
 
 #### `GPUBuffer`
 
-Classe template de base pour VBO et EBO.
+Classe template de base pour VBO, EBO et UBO.
 
 ```
-template<GLenum Target>
+template<GLenum Target, typename DataType>
 class GPUBuffer
-├── GPUBuffer(std::span<const std::byte> data, GLenum usage = GL_STATIC_DRAW)
+├── GPUBuffer(std::span<const DataType> data, GLenum usage = GL_STATIC_DRAW)
+├── GPUBuffer(GLsizeiptr sizeBytes, GLenum usage = GL_DYNAMIC_DRAW)   # sans données
 ├── bind()
 ├── unbind()
-├── update(std::span<const std::byte> data, GLintptr offset = 0)
+├── upload(std::span<const DataType> data, GLenum usage)              # remplace tout le contenu
+├── handle() → GLuint
 │
 └── AutoRelease<GLuint> handle_
 ```
 
-- `using VBO = GPUBuffer<GL_ARRAY_BUFFER>;`
-- `using EBO = GPUBuffer<GL_ELEMENT_ARRAY_BUFFER>;`
-- `using UBO = GPUBuffer<GL_UNIFORM_BUFFER>;`
+- `VBO<VertexType = Vertex>` : `GPUBuffer<GL_ARRAY_BUFFER, VertexType>`
+- `EBO` : `GPUBuffer<GL_ELEMENT_ARRAY_BUFFER, GLuint>`
+- `UBO` : `GPUBuffer<GL_UNIFORM_BUFFER, std::byte>`
 
 #### `VAO`
 
@@ -210,7 +212,7 @@ class VAO
 ├── VAO()
 ├── bind()
 ├── unbind()
-├── addAttribute(GLuint location, GLint size, GLenum type, GLsizei stride, GLintptr offset)
+├── linkAttrib(VBO<VertexType>&, layout, numComponents, type, stride, offset)   # template : tout type de sommet
 │
 └── AutoRelease<GLuint> handle_
 ```
@@ -309,7 +311,7 @@ class Mesh
 ├── indexCount() → size_t
 │
 ├── VAO vao_
-├── VBO vbo_         # ← STOCKÉ en membre (corrige le bug actuel)
+├── VBO<> vbo_       # ← STOCKÉ en membre (corrige le bug actuel)
 ├── EBO ebo_         # ← STOCKÉ en membre
 └── size_t indexCount_
 ```
@@ -381,6 +383,41 @@ endFrame()
 ```
 
 **Avantage du tri** : Minimise les changements d'état GPU (changements de shader, de texture) — gain de performance significatif.
+
+#### `LineRenderer`
+
+Dessine des lignes en espace monde, par-dessus la scène déjà rendue. Ne sait rien de ce qu'elles représentent.
+
+```
+class LineRenderer
+├── addLine(start, end, color)
+├── addLine(start, end, colorStart, colorEnd)   # dégradé
+├── flush()                                     # envoie, dessine en GL_LINES, vide la file
+│
+├── std::vector<LineVertex> linesQueue_         # position + couleur RGBA
+├── ShaderProgram linesShaderProgram_           # vs_line.glsl, fs_line.glsl
+├── VAO vao_
+└── VBO<LineVertex> vbo_                        # renvoyé en entier à chaque flush
+```
+
+**Place dans la frame** :
+
+```
+GameLayer::onRender      scène → viewport (beginFrame remplit l'UBO caméra)
+EditorLayer::onRender    SceneLines::add + flush → viewport (en Editing seulement)
+                         puis UI ImGui → écran
+```
+
+`SceneLines` (éditeur) fournit la grille au sol et le frustum de la caméra sélectionnée : la géométrie les cache. Les icônes et les flèches des lumières restent dans `SceneIcons`, dessinées par ImGui par-dessus l'image.
+
+**Choix** :
+
+- **Possédé par l'`EditorLayer`**, pas par `EngineContext` : seul l'éditeur dessine des lignes. À déplacer si le jeu en a besoin.
+- **Pas de caméra en paramètre** : les shaders lisent l'UBO rempli par le dernier `Renderer::beginFrame`.
+- **Lignes rapprochées de la caméra de 0,1 %** dans le vertex shader. Elles ne bougent pas à l'écran, mais passent devant la surface sur laquelle elles sont posées. `glPolygonOffset` n'agit pas sur `GL_LINES`.
+- **Profondeur testée mais pas écrite.** `glDepthMask` est rétabli après le dessin, sinon le `glClear` suivant n'effacerait plus la profondeur.
+- **Alpha mélangé à part** (`glBlendFuncSeparate`) : le viewport doit rester opaque, car ImGui utilise l'alpha de sa texture.
+- **1 px d'épaisseur** : le core profile ne garantit rien au-delà. Des lignes plus épaisses demanderaient de dessiner des quads.
 
 ---
 
@@ -640,6 +677,7 @@ ProutEngine/
 │   │   ├── material.hpp
 │   │   ├── mesh.hpp
 │   │   ├── renderer.hpp
+│   │   ├── lineRenderer.hpp
 │   │   ├── framebuffer.hpp
 │   │   └── gpu/
 │   │       ├── vao.hpp

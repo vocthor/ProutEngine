@@ -14,6 +14,6 @@ public:
 
 private:
     VAO vao_;
-    VBO vbo_;
+    VBO<> vbo_;
     EBO ebo_;
 };

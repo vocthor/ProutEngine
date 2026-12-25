@@ -1,9 +1,7 @@
 #include "editor/sceneIcons.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
-#include <cstddef>
 #include <functional>
 #include <numbers>
 #include <optional>
@@ -11,7 +9,6 @@
 
 #include <glm/glm.hpp>
 
-#include "editor/selection.hpp"
 #include "scene/camera.hpp"
 #include "scene/light.hpp"
 #include "scene/scene.hpp"
@@ -21,19 +18,16 @@ namespace
     // --- Look ------------------------------------------------------------------
     constexpr float ICON_RADIUS = 12.0f;      // pixels
     constexpr float BACKDROP_MARGIN = 3.0f;   // dark disc around the icon, in pixels
-    constexpr float LINE_THICKNESS = 1.5f;    // arrows and frustum
+    constexpr float LINE_THICKNESS = 1.5f;    // arrows and sun rays
     constexpr float OUTLINE_THICKNESS = 1.0f; // around the icon shapes
     constexpr float ARROW_HEAD_SIZE = 8.0f;   // pixels
 
     constexpr ImU32 BACKDROP_COLOR = IM_COL32(20, 20, 20, 170);
     constexpr ImU32 OUTLINE_COLOR = IM_COL32(235, 235, 235, 230);
     constexpr ImU32 CAMERA_COLOR = IM_COL32(210, 210, 210, 255);
-    constexpr ImU32 FRUSTUM_COLOR = IM_COL32(210, 210, 210, 200);
 
     // --- World sizes -----------------------------------------------------------
     constexpr float ARROW_LENGTH = 1.0f;
-    // The frustum is drawn up to the far plane, or this far if the plane is farther.
-    constexpr float FRUSTUM_DISPLAY_DEPTH = 3.0f;
     // Below this squared length, a vector is considered zero.
     constexpr float MIN_LENGTH2 = 1e-6f;
 
@@ -119,15 +113,6 @@ namespace
         return ::ImGui::ColorConvertFloat4ToU32(ImVec4(c.r, c.g, c.b, 1.0f));
     }
 
-    void drawLine(ImDrawList &drawList, const Projector &projector, const glm::vec3 &a, const glm::vec3 &b,
-                  ImU32 color)
-    {
-        ImVec2 screenA;
-        ImVec2 screenB;
-        if (projector.segment(a, b, screenA, screenB))
-            drawList.AddLine(screenA, screenB, color, LINE_THICKNESS);
-    }
-
     // --- Lines -------------------------------------------------------------------
     // Arrow from `from` along `direction`, ARROW_LENGTH long.
     void drawArrow(ImDrawList &drawList, const Projector &projector, const glm::vec3 &from,
@@ -156,41 +141,6 @@ namespace
         const ImVec2 base(b.x - dir.x * size, b.y - dir.y * size);
         const ImVec2 side(-dir.y * size * 0.5f, dir.x * size * 0.5f);
         drawList.AddTriangleFilled(b, offset(base, side.x, side.y), offset(base, -side.x, -side.y), color);
-    }
-
-    // Near plane rectangle, a second one FRUSTUM_DISPLAY_DEPTH away (or at the far
-    // plane if closer), and the edges joining them to the camera position.
-    void drawFrustum(ImDrawList &drawList, const Projector &projector, const Camera &camera, float aspect)
-    {
-        if (glm::dot(camera.direction, camera.direction) < MIN_LENGTH2)
-            return;
-        const glm::vec3 forward = glm::normalize(camera.direction);
-        const glm::vec3 right = glm::cross(forward, camera.up);
-        if (glm::dot(right, right) < MIN_LENGTH2)
-            return; // looking along its up vector: no defined orientation
-        const glm::vec3 rightDir = glm::normalize(right);
-        const glm::vec3 upDir = glm::cross(rightDir, forward);
-        const float tanHalfFov = std::tan(glm::radians(camera.fovDeg) * 0.5f);
-
-        // Corners of the frustum's section at `distance`, in order around it.
-        auto section = [&](float distance)
-        {
-            const glm::vec3 center = camera.position + forward * distance;
-            const glm::vec3 halfUp = upDir * (distance * tanHalfFov);
-            const glm::vec3 halfRight = rightDir * (distance * tanHalfFov * aspect);
-            return std::array<glm::vec3, 4>{center - halfRight + halfUp, center + halfRight + halfUp,
-                                            center + halfRight - halfUp, center - halfRight - halfUp};
-        };
-        const auto nearCorners = section(camera.nearPlane);
-        const auto farCorners = section(std::max(std::min(camera.farPlane, FRUSTUM_DISPLAY_DEPTH), camera.nearPlane));
-
-        for (std::size_t i = 0; i < 4; ++i)
-        {
-            const std::size_t next = (i + 1) % 4;
-            drawLine(drawList, projector, nearCorners[i], nearCorners[next], FRUSTUM_COLOR);
-            drawLine(drawList, projector, farCorners[i], farCorners[next], FRUSTUM_COLOR);
-            drawLine(drawList, projector, camera.position, farCorners[i], FRUSTUM_COLOR);
-        }
     }
 
     // --- Icons -------------------------------------------------------------------
@@ -278,16 +228,13 @@ namespace
     }
 } // namespace
 
-void SceneIcons::draw(const Scene &scene, const Selection &selection, const Camera &viewCamera, ImVec2 rectMin,
-                      ImVec2 rectMax)
+void SceneIcons::draw(const Scene &scene, const Camera &viewCamera, ImVec2 rectMin, ImVec2 rectMax)
 {
     const Projector projector(viewCamera, rectMin, rectMax);
     ImDrawList &drawList = *::ImGui::GetWindowDrawList();
     drawList.PushClipRect(rectMin, rectMax, true);
 
     // Lines first: the icons are drawn over them.
-    if (selection.kind == Selection::Kind::Camera)
-        drawFrustum(drawList, projector, scene.camera, projector.aspect());
     for (const Light &light : scene.lights)
     {
         if (light.type != LightType::POINT)

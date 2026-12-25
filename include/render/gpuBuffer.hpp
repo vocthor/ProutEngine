@@ -39,6 +39,12 @@ public:
         ::glBindBuffer(Target, 0);
     }
 
+    void upload(std::span<const DataType> data, ::GLenum usage = GL_DYNAMIC_DRAW)
+    {
+        ::glBindBuffer(Target, handle_);
+        ::glBufferData(Target, data.size_bytes(), data.data(), usage);
+    }
+
     ::GLuint handle() const
     {
         return handle_;
@@ -48,6 +54,7 @@ private:
     AutoRelease<::GLuint> handle_;
 };
 
-using VBO = GPUBuffer<GL_ARRAY_BUFFER, Vertex>;
+template <typename VertexType = Vertex>
+using VBO = GPUBuffer<GL_ARRAY_BUFFER, VertexType>;
 using EBO = GPUBuffer<GL_ELEMENT_ARRAY_BUFFER, ::GLuint>;
 using UBO = GPUBuffer<GL_UNIFORM_BUFFER, std::byte>;
