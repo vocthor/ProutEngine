@@ -6,6 +6,7 @@
 
 #include <imgui.h>
 
+#include "editor/playTint.hpp"
 #include "editor/sceneIcons.hpp"
 #include "editor/transformGizmo.hpp"
 #include "editor/viewGizmo.hpp"
@@ -22,6 +23,9 @@ namespace
     constexpr ImU32 OVERLAY_BACKGROUND = IM_COL32(0, 0, 0, 120);
     constexpr ImU32 OVERLAY_TEXT = IM_COL32(255, 255, 255, 230);
 
+    // Border of the image while the game plays.
+    constexpr float PLAY_BORDER_THICKNESS = 3.0f;
+
     void drawFrameRate(ImVec2 imageMin)
     {
         const std::string text = std::format("{:.1f} FPS", ::ImGui::GetIO().Framerate);
@@ -33,6 +37,16 @@ namespace
                                 ImVec2(textPos.x + textSize.x + OVERLAY_PADDING, textPos.y + textSize.y + OVERLAY_PADDING),
                                 OVERLAY_BACKGROUND, OVERLAY_PADDING);
         drawList->AddText(textPos, OVERLAY_TEXT, text.c_str());
+    }
+
+    // Inside the image, over its edges: the image keeps its size.
+    void drawPlayBorder(ImVec2 imageMin, ImVec2 imageMax)
+    {
+        constexpr float INSET = PLAY_BORDER_THICKNESS * 0.5f; // AddRect centers the line on the rectangle
+        ::ImGui::GetWindowDrawList()->AddRect(ImVec2(imageMin.x + INSET, imageMin.y + INSET),
+                                              ImVec2(imageMax.x - INSET, imageMax.y - INSET),
+                                              ::ImGui::ColorConvertFloat4ToU32(PlayTint::COLOR), 0.0f,
+                                              PLAY_BORDER_THICKNESS);
     }
 } // namespace
 
@@ -48,7 +62,8 @@ void ViewportPanel::applyRequestedSize()
     target_.resize(requestedWidth_, requestedHeight_);
 }
 
-void ViewportPanel::draw(Camera &viewCamera, Scene &scene, const Selection &selection, bool editorOverlays)
+void ViewportPanel::draw(Camera &viewCamera, Scene &scene, const Selection &selection, bool editorOverlays,
+                         bool playing)
 {
     ::ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
     ::ImGui::Begin(WINDOW_NAME, nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
@@ -71,6 +86,8 @@ void ViewportPanel::draw(Camera &viewCamera, Scene &scene, const Selection &sele
         SceneIcons::draw(scene, viewCamera, imageMin, imageMax);
     const bool transformGizmoOwnsMouse = TransformGizmo::draw(scene, selection, viewCamera, imageMin, imageMax);
     drawFrameRate(imageMin);
+    if (playing)
+        drawPlayBorder(imageMin, imageMax);
 
     // Before the button below: the cube only takes a click while no item is active.
     const ViewGizmo::Interaction viewGizmo =

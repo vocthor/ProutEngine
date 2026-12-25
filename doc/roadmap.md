@@ -4,7 +4,7 @@ Ce document suit l'avancement du moteur. Les phases 0 à 5 ont amené le code ve
 
 **Légende** : ⬜ À faire — 🚧 En cours — ✅ Terminé — ⏸️ Reporté
 
-_Dernière mise à jour : 25 décembre 2026._
+_Dernière mise à jour : 26 décembre 2026._
 
 ---
 
@@ -71,7 +71,7 @@ Tâches restantes. Les numéros d'origine sont conservés.
 | ✅     | 7.4 | **Pas fixe**           | `virtual void onFixedUpdate(float fixedDt)` dans `Layer`. Accumulateur dans `Application::run`, entre la distribution des événements et `onUpdate` : `FIXED_DT = 1/60`, `dt` plafonné à 0,25 s. L'accumulateur n'avance qu'en `Playing`.                                                                                                                                                                             |
 | ✅     | 7.5 | **Rendu de lignes**    | `LineRenderer` : `addLine` (une couleur ou un dégradé) et `flush()`, avec un VBO dynamique et les shaders `vs_line.glsl` / `fs_line.glsl`. L'`EditorLayer` le possède et dessine en Edit, après la scène et avec test de profondeur. `SceneLines` fournit la grille au sol et le frustum de la caméra sélectionnée. Choix décrits dans `architecture.md` (section 3.3). Limite : lignes de 1 px, sans anti-aliasing. |
 | ⏸️     | 7.6 | **Pause et Step**      | Pause = Playing avec le temps du jeu arrêté ; le rendu et l'éditeur restent actifs. Il faut deux horloges (temps réel et temps du jeu) et 7.4. Step = avancer d'un `FIXED_DT`. Avec la physique, il faudra pousser vers Jolt les modifications faites pendant la pause. En option, « Eject » : afficher la caméra éditeur pendant la pause.                                                                          |
-| ⬜     | 7.7 | **Indicateur de Play** | Tout ce qui est modifié en Play est perdu au Stop. Teinter l'interface, ou au moins le viewport, pour que le mode Play se voie (comme Unity).                                                                                                                                                                                                                                                                        |
+| ✅     | 7.7 | **Indicateur de Play** | En Play, un liseré orange entoure le viewport et toute l'interface est légèrement teintée (`PlayTint`), car ce qui est modifié en Play est perdu au Stop. L'image du jeu n'est ni teintée ni redimensionnée. La teinte change le style ImGui global entre deux frames, avant `beginFrame`.                                                                                                                           |
 
 **Vérification** :
 

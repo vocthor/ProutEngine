@@ -42,6 +42,7 @@ namespace
 void EditorLayer::onAttach()
 {
     imgui_ = std::make_unique<ImGuiBackend>(ctx().window.handle());
+    playTint_ = std::make_unique<PlayTint>();
     fileMenu_ = std::make_unique<SceneFileMenu>(ctx().scene, ctx().modelManager, ctx().textureManager,
                                                 DEFAULT_SCENE_PATH);
 
@@ -69,6 +70,7 @@ void EditorLayer::onDetach()
     editorCameraController_.reset();
     lineRenderer_.reset();
     fileMenu_.reset();
+    playTint_.reset();
     imgui_.reset();
 }
 
@@ -90,15 +92,19 @@ void EditorLayer::onUpdate()
 
 void EditorLayer::onRender()
 {
+    // Read once: Play or Stop may be clicked below, which only shows next frame.
+    const bool playing = !playMode_->isEditing();
+
     // The game has already been rendered into the viewport: add the editor's lines
     // to it, then draw the UI on the screen.
-    if (playMode_->isEditing())
+    if (!playing)
         drawSceneLines();
 
     screenTarget_->bind();
     ::glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
     ::glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
+    playTint_->apply(playing);
     imgui_->beginFrame();
 
     // The menu bar must come before the dockspace: it shrinks the main viewport's
@@ -116,7 +122,7 @@ void EditorLayer::onRender()
     // The camera the viewport image was rendered from this frame (set in onUpdate,
     // before Play or Stop may have been clicked above).
     Camera &viewCamera = *ctx().renderCamera;
-    viewportPanel_.draw(viewCamera, ctx().scene, selection_, &viewCamera == &editorCamera_);
+    viewportPanel_.draw(viewCamera, ctx().scene, selection_, &viewCamera == &editorCamera_, playing);
     hierarchyPanel_.draw(ctx().scene, ctx().modelManager, selection_, viewCamera); // spawns in front of it
     inspectorPanel_.draw(ctx().scene, ctx().modelManager, selection_, editorCamera_);
 

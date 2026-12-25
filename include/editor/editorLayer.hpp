@@ -8,6 +8,7 @@
 #include "editor/panels/inspectorPanel.hpp"
 #include "editor/panels/viewportPanel.hpp"
 #include "editor/playMode.hpp"
+#include "editor/playTint.hpp"
 #include "editor/sceneFileMenu.hpp"
 #include "editor/selection.hpp"
 #include "input/inputState.hpp"
@@ -25,7 +26,7 @@ class RenderTarget;
 //
 // The game starts stopped (Editing): the viewport shows the editor camera.
 // While it plays (Play / Pause in the menu bar), the viewport shows the game
-// camera, and scene files cannot be opened or saved.
+// camera, scene files cannot be opened or saved, and the UI is tinted.
 //
 // It filters the input before the game: see onEvent.
 // Must be pushed after the GameLayer.
@@ -47,6 +48,7 @@ private:
     void setupDockSpace();
 
     std::unique_ptr<ImGuiBackend> imgui_;
+    std::unique_ptr<PlayTint> playTint_; // needs the ImGui style: created after imgui_
     // Both need the engine context: created in onAttach.
     std::unique_ptr<SceneFileMenu> fileMenu_;
     std::unique_ptr<PlayModeController> playMode_;

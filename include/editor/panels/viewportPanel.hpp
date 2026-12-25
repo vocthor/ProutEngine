@@ -12,7 +12,7 @@ struct Selection;
 // Per frame:
 //   applyRequestedSize();   // before the game renders into target()
 //   ... game renders into target() ...
-//   draw(camera, scene, selection, editorOverlays);  // inside the ImGui frame
+//   draw(camera, scene, selection, editorOverlays, playing);  // inside the ImGui frame
 // ---------------------------------------------------------------------------
 class ViewportPanel
 {
@@ -35,8 +35,9 @@ public:
     // rate in the top-left corner. With `editorOverlays` (the view is the
     // editor's), also the icons of the scene's lights and game camera (see
     // SceneIcons) and a view cube in the top-right corner (which can move
-    // `viewCamera`). Records the window size and hover state.
-    void draw(Camera &viewCamera, Scene &scene, const Selection &selection, bool editorOverlays);
+    // `viewCamera`). While `playing`, a border in PlayTint::COLOR. Records the
+    // window size and hover state.
+    void draw(Camera &viewCamera, Scene &scene, const Selection &selection, bool editorOverlays, bool playing);
 
     // True while the mouse is over the image, or while a click started on it is
     // held (e.g. during a camera drag that leaves the image).
